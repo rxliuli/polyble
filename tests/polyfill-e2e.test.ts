@@ -4,7 +4,7 @@ import {
   type PermissionStore,
   type PersistedPermissionsMap,
 } from '@/lib/background-controller'
-import type { NativeMessenger } from '@/lib/native-bridge'
+import { NativeEventPump, type NativeMessenger } from '@/lib/native-bridge'
 import { installWebBluetoothPolyfill, type PolyBLETransport } from '@/lib/polyfill'
 import {
   base64ToUint8Array,
@@ -33,6 +33,7 @@ type NativeEventInput = NativeEvent extends infer U
 
 class MockCoreBluetoothMessenger implements NativeMessenger {
   readonly calls: NativeRequest[] = []
+  readonly bootId = 'mock-boot-1'
   private seq = 0
   private events: NativeEvent[] = []
   private pollWaiter: ((res: NativeResponse) => void) | null = null
@@ -44,7 +45,7 @@ class MockCoreBluetoothMessenger implements NativeMessenger {
     if (this.pollWaiter) {
       const resolve = this.pollWaiter
       this.pollWaiter = null
-      resolve({ ok: true, data: { events: [full], lastSeq: this.seq } })
+      resolve({ ok: true, data: { events: [full], lastSeq: this.seq, bootId: this.bootId } })
     }
   }
 
@@ -76,10 +77,26 @@ class MockCoreBluetoothMessenger implements NativeMessenger {
             },
           })
         })
-        return { ok: true, data: { state: 'poweredOn', connectedPeripherals: [] } as T }
+        return {
+          ok: true,
+          data: {
+            state: 'poweredOn',
+            connectedPeripherals: [],
+            lastSeq: this.seq,
+            bootId: this.bootId,
+          } as T,
+        }
+
+      case 'connect':
+        this.events = this.events.filter(
+          (e) => !(e.type === 'deviceDisconnected' && e.deviceId === request.deviceId),
+        )
+        return {
+          ok: true,
+          data: { connected: true, lastSeq: this.seq, bootId: this.bootId } as T,
+        }
 
       case 'stopScan':
-      case 'connect':
       case 'disconnect':
       case 'writeCharacteristic':
       case 'setNotifications':
@@ -154,15 +171,26 @@ class MockCoreBluetoothMessenger implements NativeMessenger {
         }
 
       case 'pollEvents': {
-        const pending = this.events.filter((e) => e.seq > request.sinceSeq)
+        const isStaleCursor =
+          request.sinceSeq < 0 ||
+          (request.bootId && request.bootId !== this.bootId) ||
+          request.sinceSeq > this.seq
+        const effectiveSince = isStaleCursor ? this.seq : request.sinceSeq
+        const pending = this.events.filter((e) => e.seq > effectiveSince)
         if (pending.length > 0) {
-          return { ok: true, data: { events: pending, lastSeq: this.seq } as T }
+          return {
+            ok: true,
+            data: { events: pending, lastSeq: this.seq, bootId: this.bootId } as T,
+          }
         }
         return new Promise<NativeResponse<T>>((resolve) => {
           const timer = setTimeout(() => {
             if (this.pollWaiter) {
               this.pollWaiter = null
-              resolve({ ok: true, data: { events: [], lastSeq: this.seq } as T })
+              resolve({
+                ok: true,
+                data: { events: [], lastSeq: this.seq, bootId: this.bootId } as T,
+              })
             }
           }, Math.min(request.timeoutMs, 100))
           this.pollWaiter = (res) => {
@@ -483,5 +511,227 @@ describe('PolyBLE end-to-end Web Bluetooth flow', () => {
     expect(persisted).toEqual({})
 
     inst2.uninstall()
+  })
+
+  it('does not replay stale deviceDisconnected events when a fresh background controller connects', async () => {
+    const persisted: PersistedPermissionsMap = {
+      'https://edifier.example': [
+        {
+          deviceId: 'dev-edifier-1',
+          name: 'EDIFIER W820NB',
+          allowedServices: [EDIFIER_SERVICE],
+          grantedAt: Date.now(),
+        },
+      ],
+    }
+    const store: PermissionStore = {
+      load: async () => structuredClone(persisted),
+      save: async () => undefined,
+    }
+
+    const { messenger, transport } = createHarness({
+      popupSucceeds: true,
+      permissionStore: store,
+    })
+
+    // Simulate historical disconnect events left in the native process before this background woke up
+    messenger.pushEvent({ type: 'deviceDisconnected', deviceId: 'dev-edifier-1' })
+    messenger.pushEvent({ type: 'deviceDisconnected', deviceId: 'dev-other-old' })
+
+    const fakeWin = { navigator: {} } as unknown as Window & typeof globalThis
+    const inst = installWebBluetoothPolyfill(fakeWin, transport)!
+
+    const [device] = await inst.bluetooth.getDevices()
+    let disconnected = 0
+    device.addEventListener('gattserverdisconnected', () => {
+      disconnected += 1
+    })
+
+    const server = await device.gatt.connect()
+    await new Promise((r) => setTimeout(r, 50))
+
+    expect(server.connected).toBe(true)
+    expect(disconnected).toBe(0)
+
+    inst.uninstall()
+  })
+
+  it('keeps shared device connected and notifications active across tabs until the last tab disconnects', async () => {
+    const messenger = new MockCoreBluetoothMessenger()
+    const tabResolvers = new Map<
+      string,
+      Map<string, { resolve: (v: unknown) => void; reject: (e: unknown) => void }>
+    >()
+    const tabEventListeners = new Map<string, Set<(ev: PushEventPayload) => void>>()
+
+    const controller = new BackgroundController(messenger, {
+      permissionStore: {
+        load: async () => ({
+          'https://edifier.example': [
+            {
+              deviceId: 'dev-edifier-1',
+              name: 'EDIFIER W820NB',
+              allowedServices: [EDIFIER_SERVICE],
+              grantedAt: Date.now(),
+            },
+          ],
+        }),
+        save: async () => undefined,
+      },
+      popupFallbackDelayMs: 30,
+      pollTimeoutMs: 60,
+      openPopup: async () => undefined,
+      postToTab: (portId, msg) => {
+        if (msg.type === 'rpc:response') {
+          const map = tabResolvers.get(portId)
+          const entry = map?.get(msg.id)
+          if (!entry) return
+          map!.delete(msg.id)
+          if (msg.ok) entry.resolve(msg.result)
+          else entry.reject(createDOMException(msg.error.name, msg.error.message))
+        } else if (msg.type === 'event') {
+          for (const fn of tabEventListeners.get(portId) ?? []) fn(msg.payload)
+        }
+      },
+      postToPopup: () => undefined,
+    })
+
+    const attachTab = (portId: string, tabId: number) => {
+      controller.registerTabPort(portId, tabId, `Tab ${tabId}`)
+      const resolvers = new Map<
+        string,
+        { resolve: (v: unknown) => void; reject: (e: unknown) => void }
+      >()
+      const listeners = new Set<(ev: PushEventPayload) => void>()
+      tabResolvers.set(portId, resolvers)
+      tabEventListeners.set(portId, listeners)
+      let seq = 0
+      const transport: PolyBLETransport = {
+        request<T = unknown>(payload: RpcRequestPayload): Promise<T> {
+          return new Promise<T>((resolve, reject) => {
+            const id = `${portId}-${++seq}`
+            resolvers.set(id, { resolve: resolve as (v: unknown) => void, reject })
+            controller.handleTabMessage(portId, {
+              type: 'rpc',
+              id,
+              origin: 'https://edifier.example',
+              payload,
+            })
+          })
+        },
+        onEvent(listener) {
+          listeners.add(listener)
+          return () => listeners.delete(listener)
+        },
+      }
+      const win = { navigator: {} } as unknown as Window & typeof globalThis
+      return installWebBluetoothPolyfill(win, transport)!
+    }
+
+    const tab1 = attachTab('tab-1', 1)
+    const tab2 = attachTab('tab-2', 2)
+
+    const [d1] = await tab1.bluetooth.getDevices()
+    const [d2] = await tab2.bluetooth.getDevices()
+    const s1 = await d1.gatt.connect()
+    const s2 = await d2.gatt.connect()
+
+    const rx1 = await (await s1.getPrimaryService(EDIFIER_SERVICE)).getCharacteristic(EDIFIER_RX_CHAR)
+    const rx2 = await (await s2.getPrimaryService(EDIFIER_SERVICE)).getCharacteristic(EDIFIER_RX_CHAR)
+
+    const tab2Frames: number[][] = []
+    rx2.addEventListener('characteristicvaluechanged', () => {
+      const v = rx2.value!
+      tab2Frames.push(Array.from(new Uint8Array(v.buffer, v.byteOffset, v.byteLength)))
+    })
+    await rx1.startNotifications()
+    await rx2.startNotifications()
+
+    // Tab 1 stops notifications and disconnects — native connection & notifications must stay alive for Tab 2
+    await rx1.stopNotifications()
+    s1.disconnect()
+    controller.unregisterTabPort('tab-1')
+    await new Promise((r) => setTimeout(r, 20))
+
+    expect(messenger.calls.some((c) => c.action === 'disconnect')).toBe(false)
+    expect(
+      messenger.calls.some((c) => c.action === 'setNotifications' && c.enabled === false),
+    ).toBe(false)
+    expect(s2.connected).toBe(true)
+
+    // Tab 2 still receives incoming notifications from the headset
+    messenger.pushEvent({
+      type: 'characteristicValueChanged',
+      deviceId: 'dev-edifier-1',
+      serviceUuid: EDIFIER_SERVICE,
+      characteristicUuid: EDIFIER_RX_CHAR,
+      valueBase64: bytesToBase64(new Uint8Array([0xbb, 0x03, 0xcc, 0x02, 0x06])),
+    })
+    await new Promise((r) => setTimeout(r, 40))
+    expect(tab2Frames).toEqual([[0xbb, 0x03, 0xcc, 0x02, 0x06]])
+
+    // Once Tab 2 stops notifications and closes, native side cleanly disables notifications & disconnects
+    await rx2.stopNotifications()
+    controller.unregisterTabPort('tab-2')
+    expect(
+      messenger.calls.some((c) => c.action === 'setNotifications' && c.enabled === false),
+    ).toBe(true)
+    expect(messenger.calls.some((c) => c.action === 'disconnect')).toBe(true)
+
+    tab1.uninstall()
+    tab2.uninstall()
+  })
+
+  it('restarts NativeEventPump cleanly when stop() and start() race around an in-flight poll', async () => {
+    let resolveFirstPoll: ((res: NativeResponse) => void) | null = null
+    let pollCount = 0
+    const received: NativeEvent[] = []
+
+    const messenger: NativeMessenger = {
+      async send<T = Record<string, unknown>>(req: NativeRequest): Promise<NativeResponse<T>> {
+        if (req.action !== 'pollEvents') {
+          return { ok: true, data: {} as T }
+        }
+        pollCount += 1
+        if (pollCount === 1) {
+          return new Promise<NativeResponse<T>>((resolve) => {
+            resolveFirstPoll = resolve as (res: NativeResponse) => void
+          })
+        }
+        if (pollCount === 2) {
+          return {
+            ok: true,
+            data: {
+              events: [{ type: 'adapterStateChanged', state: 'poweredOn', seq: 1 }],
+              lastSeq: 1,
+              bootId: 'boot-race',
+            } as T,
+          }
+        }
+        return new Promise(() => undefined)
+      },
+    }
+
+    const pump = new NativeEventPump(
+      messenger,
+      {
+        onEvents: (events) => received.push(...events),
+      },
+      100,
+    )
+
+    pump.start()
+    expect(pollCount).toBe(1)
+
+    // Stop pump, resolve the in-flight poll, and immediately start again before .finally clears loopPromise
+    pump.stop()
+    resolveFirstPoll!({ ok: true, data: { events: [], lastSeq: 0, bootId: 'boot-race' } })
+    await Promise.resolve()
+    pump.start()
+
+    await new Promise((r) => setTimeout(r, 30))
+    expect(pollCount).toBeGreaterThanOrEqual(2)
+    expect(received).toHaveLength(1)
+    pump.stop()
   })
 })

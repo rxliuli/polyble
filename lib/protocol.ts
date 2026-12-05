@@ -329,7 +329,7 @@ export type NativeRequest =
       descriptorUuid: string
       valueBase64: string
     }
-  | { action: 'pollEvents'; sinceSeq: number; timeoutMs: number }
+  | { action: 'pollEvents'; sinceSeq: number; bootId?: string; timeoutMs: number }
 
 export interface NativeResponse<T = Record<string, unknown>> {
   ok: boolean

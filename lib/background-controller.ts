@@ -113,10 +113,10 @@ export class BackgroundController {
   private readonly popupPorts = new Set<string>()
   // origin -> Map<deviceId, OriginPermission>
   private readonly originPermissions = new Map<string, Map<string, OriginPermission>>()
-  // deviceId -> { origin, tabPortId, tabId, name }
+  // deviceId -> { origin, tabPortIds, tabId, name }
   private readonly activeConnections = new Map<
     string,
-    { origin: string; tabPortId: string; tabId?: number; name?: string }
+    { origin: string; tabPortIds: Set<string>; tabId?: number; name?: string }
   >()
   private pendingChooser: ActiveChooser | null = null
   private adapterState: AdapterState = 'unknown'
@@ -226,9 +226,12 @@ export class BackgroundController {
 
     for (const deviceId of session.connectedDevices) {
       const owner = this.activeConnections.get(deviceId)
-      if (owner && owner.tabPortId === portId) {
-        this.activeConnections.delete(deviceId)
-        void this.messenger.send({ action: 'disconnect', deviceId })
+      if (owner) {
+        owner.tabPortIds.delete(portId)
+        if (owner.tabPortIds.size === 0) {
+          this.activeConnections.delete(deviceId)
+          void this.messenger.send({ action: 'disconnect', deviceId })
+        }
       }
     }
 
@@ -543,6 +546,8 @@ export class BackgroundController {
     const res = await this.messenger.send<{
       state?: AdapterState
       connectedPeripherals?: DiscoveredPeripheral[]
+      lastSeq?: number
+      bootId?: string
     }>({
       action: 'startScan',
       retrieveServiceUuids,
@@ -558,6 +563,8 @@ export class BackgroundController {
       this.broadcastStatus()
       return
     }
+
+    this.pump.syncCursor(res.data?.bootId, res.data?.lastSeq)
 
     this.nativeReachable = true
     this.nativeError = undefined
@@ -748,17 +755,26 @@ export class BackgroundController {
 
         case 'gattConnect': {
           const perm = this.assertAuthorizedDevice(origin, payload.deviceId)
-          const res = await this.messenger.send({ action: 'connect', deviceId: payload.deviceId })
+          const res = await this.messenger.send<{ lastSeq?: number; bootId?: string }>({
+            action: 'connect',
+            deviceId: payload.deviceId,
+          })
           if (!res.ok) {
             throw res.error ?? { name: 'NetworkError', message: 'Failed to connect to GATT server.' }
           }
+          this.pump.syncCursor(res.data?.bootId, res.data?.lastSeq)
           session.connectedDevices.add(payload.deviceId)
-          this.activeConnections.set(payload.deviceId, {
-            origin,
-            tabPortId: session.portId,
-            tabId: session.tabId,
-            name: perm.name,
-          })
+          const existingConn = this.activeConnections.get(payload.deviceId)
+          if (existingConn) {
+            existingConn.tabPortIds.add(session.portId)
+          } else {
+            this.activeConnections.set(payload.deviceId, {
+              origin,
+              tabPortIds: new Set([session.portId]),
+              tabId: session.tabId,
+              name: perm.name,
+            })
+          }
           this.syncPumpLifecycle()
           this.broadcastStatus()
           this.sendRpcOk(session.portId, rpcId, { connected: true })
@@ -770,10 +786,18 @@ export class BackgroundController {
           session.connectedDevices.delete(payload.deviceId)
           session.subscriptions.delete(payload.deviceId)
           const owner = this.activeConnections.get(payload.deviceId)
-          if (owner && owner.tabPortId === session.portId) {
-            this.activeConnections.delete(payload.deviceId)
+          let shouldDisconnectNative = true
+          if (owner) {
+            owner.tabPortIds.delete(session.portId)
+            if (owner.tabPortIds.size > 0) {
+              shouldDisconnectNative = false
+            } else {
+              this.activeConnections.delete(payload.deviceId)
+            }
           }
-          await this.messenger.send({ action: 'disconnect', deviceId: payload.deviceId })
+          if (shouldDisconnectNative) {
+            await this.messenger.send({ action: 'disconnect', deviceId: payload.deviceId })
+          }
           this.syncPumpLifecycle()
           this.broadcastStatus()
           this.sendRpcOk(session.portId, rpcId, null)
@@ -885,17 +909,28 @@ export class BackgroundController {
         case 'setNotifications': {
           const perm = this.assertAuthorizedDevice(origin, payload.deviceId)
           this.assertAuthorizedService(perm, payload.serviceUuid)
-          const res = await this.messenger.send({
-            action: 'setNotifications',
-            deviceId: payload.deviceId,
-            serviceUuid: payload.serviceUuid,
-            characteristicUuid: payload.characteristicUuid,
-            enabled: payload.enabled,
-          })
-          if (!res.ok) {
-            throw res.error ?? { name: 'NetworkError', message: 'Failed to change notifications.' }
-          }
           const key = `${normalizeCoreBluetoothUUID(payload.serviceUuid)}|${normalizeCoreBluetoothUUID(payload.characteristicUuid)}`
+          let shouldCallNative = true
+          if (!payload.enabled) {
+            for (const other of this.tabSessions.values()) {
+              if (other.portId !== session.portId && other.subscriptions.get(payload.deviceId)?.has(key)) {
+                shouldCallNative = false
+                break
+              }
+            }
+          }
+          if (shouldCallNative) {
+            const res = await this.messenger.send({
+              action: 'setNotifications',
+              deviceId: payload.deviceId,
+              serviceUuid: payload.serviceUuid,
+              characteristicUuid: payload.characteristicUuid,
+              enabled: payload.enabled,
+            })
+            if (!res.ok) {
+              throw res.error ?? { name: 'NetworkError', message: 'Failed to change notifications.' }
+            }
+          }
           let subSet = session.subscriptions.get(payload.deviceId)
           if (payload.enabled) {
             if (!subSet) {
@@ -1003,11 +1038,13 @@ export class BackgroundController {
     this.activeConnections.delete(deviceId)
     await this.messenger.send({ action: 'disconnect', deviceId })
     if (owner) {
-      const session = this.tabSessions.get(owner.tabPortId)
-      if (session) {
-        session.connectedDevices.delete(deviceId)
-        session.subscriptions.delete(deviceId)
-        this.pushToTab(session.portId, { event: 'gattserverdisconnected', deviceId })
+      for (const tabPortId of owner.tabPortIds) {
+        const session = this.tabSessions.get(tabPortId)
+        if (session) {
+          session.connectedDevices.delete(deviceId)
+          session.subscriptions.delete(deviceId)
+          this.pushToTab(session.portId, { event: 'gattserverdisconnected', deviceId })
+        }
       }
     }
     this.syncPumpLifecycle()
@@ -1073,14 +1110,16 @@ export class BackgroundController {
         this.activeConnections.delete(ev.deviceId)
         statusChanged = true
         if (owner) {
-          const session = this.tabSessions.get(owner.tabPortId)
-          if (session) {
-            session.connectedDevices.delete(ev.deviceId)
-            session.subscriptions.delete(ev.deviceId)
-            this.pushToTab(session.portId, {
-              event: 'gattserverdisconnected',
-              deviceId: ev.deviceId,
-            })
+          for (const tabPortId of owner.tabPortIds) {
+            const session = this.tabSessions.get(tabPortId)
+            if (session) {
+              session.connectedDevices.delete(ev.deviceId)
+              session.subscriptions.delete(ev.deviceId)
+              this.pushToTab(session.portId, {
+                event: 'gattserverdisconnected',
+                deviceId: ev.deviceId,
+              })
+            }
           }
         }
       } else if (ev.type === 'characteristicValueChanged') {

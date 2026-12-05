@@ -86,7 +86,8 @@ export class NativeEventPump {
   private readonly pollTimeoutMs: number
   private running = false
   private loopPromise: Promise<void> | null = null
-  private lastSeq = 0
+  private lastSeq = -1
+  private bootId: string | undefined
   private consecutiveErrors = 0
   private hadError = false
 
@@ -104,14 +105,31 @@ export class NativeEventPump {
     return this.running
   }
 
+  syncCursor(bootId?: string, lastSeq?: number): void {
+    if (bootId && bootId !== this.bootId) {
+      this.bootId = bootId
+      if (typeof lastSeq === 'number') {
+        this.lastSeq = lastSeq
+      }
+    } else if (typeof lastSeq === 'number' && this.lastSeq < 0) {
+      this.lastSeq = lastSeq
+    }
+  }
+
   start(): void {
     if (this.running) return
     this.running = true
-    if (!this.loopPromise) {
-      this.loopPromise = this.runLoop().finally(() => {
-        this.loopPromise = null
-      })
-    }
+    this.ensureLoopRunning()
+  }
+
+  private ensureLoopRunning(): void {
+    if (this.loopPromise || !this.running) return
+    this.loopPromise = this.runLoop().finally(() => {
+      this.loopPromise = null
+      if (this.running) {
+        this.ensureLoopRunning()
+      }
+    })
   }
 
   stop(): void {
@@ -120,9 +138,14 @@ export class NativeEventPump {
 
   private async runLoop(): Promise<void> {
     while (this.running) {
-      const res = await this.messenger.send<{ events?: NativeEvent[]; lastSeq?: number }>({
+      const res = await this.messenger.send<{
+        events?: NativeEvent[]
+        lastSeq?: number
+        bootId?: string
+      }>({
         action: 'pollEvents',
         sinceSeq: this.lastSeq,
+        bootId: this.bootId,
         timeoutMs: this.pollTimeoutMs,
       })
 
@@ -148,10 +171,18 @@ export class NativeEventPump {
       const data = res.data
       if (data) {
         const events = Array.isArray(data.events) ? data.events : []
-        if (typeof data.lastSeq === 'number' && data.lastSeq >= this.lastSeq) {
+        if (typeof data.bootId === 'string' && data.bootId) {
+          if (this.bootId && this.bootId !== data.bootId) {
+            this.lastSeq = typeof data.lastSeq === 'number' ? data.lastSeq : 0
+          }
+          this.bootId = data.bootId
+        }
+        if (typeof data.lastSeq === 'number') {
           this.lastSeq = data.lastSeq
         } else if (events.length > 0) {
           this.lastSeq = Math.max(this.lastSeq, ...events.map((e) => e.seq))
+        } else if (this.lastSeq < 0) {
+          this.lastSeq = 0
         }
         if (events.length > 0) {
           this.callbacks.onEvents(events)

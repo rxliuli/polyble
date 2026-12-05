@@ -121,6 +121,7 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
     private var pendingDescriptorWrites: [String: [PendingOperation<Void>]] = [:]
 
     // Event ring buffer + long-poll waiter
+    private let bootId = UUID().uuidString
     private let maxBufferedEvents = 500
     private var nextEventSeq = 0
     private var eventQueue: [QueuedEvent] = []
@@ -281,6 +282,8 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
             completion(okResponse([
                 "state": adapterStateString(state),
                 "connectedPeripherals": alreadyConnected,
+                "lastSeq": nextEventSeq,
+                "bootId": bootId,
             ]))
             return
         }
@@ -430,8 +433,14 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
             }
 
             peripheral.delegate = self
+            let pidString = peripheral.identifier.uuidString
+            self.purgeStaleDisconnectEvents(for: pidString)
             if peripheral.state == .connected {
-                completion(okResponse(["connected": true]))
+                completion(okResponse([
+                    "connected": true,
+                    "lastSeq": self.nextEventSeq,
+                    "bootId": self.bootId,
+                ]))
                 return
             }
 
@@ -448,10 +457,14 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
             }
             self.queue.asyncAfter(deadline: .now() + 15.0, execute: timeout)
 
-            let op = PendingOperation<Void>(timeoutWork: timeout) { result in
+            let op = PendingOperation<Void>(timeoutWork: timeout) { [weak self] result in
                 switch result {
                 case .success:
-                    completion(okResponse(["connected": true]))
+                    completion(okResponse([
+                        "connected": true,
+                        "lastSeq": self?.nextEventSeq ?? 0,
+                        "bootId": self?.bootId ?? "",
+                    ]))
                 case .failure(let err):
                     completion(errorResponse(name: err.name, message: err.message))
                 }
@@ -1000,16 +1013,35 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
 
     // MARK: - Event Queue & Long-Polling
 
+    private func purgeStaleDisconnectEvents(for deviceId: String) {
+        eventQueue.removeAll { item in
+            (item.payload["type"] as? String) == "deviceDisconnected"
+                && (item.payload["deviceId"] as? String) == deviceId
+        }
+    }
+
     private func handlePollEvents(message: [String: Any], completion: @escaping ([String: Any]) -> Void) {
-        let sinceSeq = (message["sinceSeq"] as? Int) ?? 0
+        let rawSinceSeq = (message["sinceSeq"] as? Int) ?? -1
+        let clientBootId = message["bootId"] as? String
         let rawTimeoutMs = (message["timeoutMs"] as? Int) ?? 12000
         let timeoutMs = max(100, min(25000, rawTimeoutMs))
 
-        let pending = eventQueue.filter { $0.seq > sinceSeq }
+        // If the JS background event page just woke up (sinceSeq < 0), or the native process
+        // restarted (bootId changed), or cursor jumped ahead of nextEventSeq, do NOT replay stale
+        // historical events (such as old deviceDisconnected events from previous tabs).
+        let isStaleCursor =
+            rawSinceSeq < 0
+            || (clientBootId != nil && !clientBootId!.isEmpty && clientBootId != bootId)
+            || rawSinceSeq > nextEventSeq
+
+        let effectiveSinceSeq = isStaleCursor ? nextEventSeq : rawSinceSeq
+
+        let pending = eventQueue.filter { $0.seq > effectiveSinceSeq }
         if !pending.isEmpty {
             completion(okResponse([
                 "events": pending.map(\.payload),
                 "lastSeq": nextEventSeq,
+                "bootId": bootId,
             ]))
             return
         }
@@ -1021,6 +1053,7 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
             previous.completion(okResponse([
                 "events": [],
                 "lastSeq": nextEventSeq,
+                "bootId": bootId,
             ]))
         }
 
@@ -1030,12 +1063,13 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
             waiter.completion(okResponse([
                 "events": [],
                 "lastSeq": self.nextEventSeq,
+                "bootId": self.bootId,
             ]))
         }
         queue.asyncAfter(deadline: .now() + .milliseconds(timeoutMs), execute: timeoutWork)
 
         activePollWaiter = PollWaiter(
-            sinceSeq: sinceSeq,
+            sinceSeq: effectiveSinceSeq,
             timeoutWork: timeoutWork,
             completion: completion
         )
@@ -1058,6 +1092,7 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
                 waiter.completion(okResponse([
                     "events": deliverable.map(\.payload),
                     "lastSeq": nextEventSeq,
+                    "bootId": bootId,
                 ]))
             }
         }
@@ -1215,6 +1250,7 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
     func centralManager(_ central: CBCentralManager, didConnect peripheral: CBPeripheral) {
         let pid = peripheral.identifier
         peripheral.delegate = self
+        purgeStaleDisconnectEvents(for: pid.uuidString)
         if let waiters = pendingConnects.removeValue(forKey: pid) {
             for waiter in waiters {
                 waiter.timeoutWork.cancel()
