@@ -93,4 +93,4 @@ pnpm build:ios
 
 ## License
 
-[MIT](./LICENSE)
+[GNU GPL v3.0](./LICENSE) © 2026 rxliuli

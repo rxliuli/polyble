@@ -4,7 +4,11 @@
   "private": true,
   "type": "module",
   "description": "Open-source Web Bluetooth API polyfill extension for Safari on iOS and macOS.",
-  "license": "MIT",
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rxliuli/polyble.git"
+  },
   "scripts": {
     "dev": "wxt -b safari",
     "build": "wxt build -b safari",
