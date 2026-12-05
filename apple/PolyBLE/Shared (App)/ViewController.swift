@@ -19,6 +19,7 @@ typealias PlatformViewController = NSViewController
 #endif
 
 let extensionBundleIdentifier = "com.rxliuli.polyble.Extension"
+let githubRepositoryURL = URL(string: "https://github.com/rxliuli/polyble")!
 
 class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMessageHandler, CBCentralManagerDelegate {
 
@@ -40,6 +41,29 @@ class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMess
            let resourceUrl = Bundle.main.resourceURL {
             self.webView.loadFileURL(htmlUrl, allowingReadAccessTo: resourceUrl)
         }
+    }
+
+    func webView(
+        _ webView: WKWebView,
+        decidePolicyFor navigationAction: WKNavigationAction,
+        decisionHandler: @escaping (WKNavigationActionPolicy) -> Void
+    ) {
+        if let url = navigationAction.request.url,
+           let scheme = url.scheme?.lowercased(),
+           scheme == "https" || scheme == "http" {
+            openExternalURL(url)
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    private func openExternalURL(_ url: URL) {
+#if os(macOS)
+        NSWorkspace.shared.open(url)
+#elseif os(iOS)
+        UIApplication.shared.open(url)
+#endif
     }
 
     func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
@@ -109,6 +133,11 @@ class ViewController: PlatformViewController, WKNavigationDelegate, WKScriptMess
                 )
             }
             pushBluetoothStatus()
+            return
+        }
+
+        if command == "open-github" {
+            openExternalURL(githubRepositoryURL)
             return
         }
 

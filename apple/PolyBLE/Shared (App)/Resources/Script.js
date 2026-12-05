@@ -65,3 +65,8 @@ document.getElementById('open-ios-settings-btn')?.addEventListener('click', () =
 document.querySelector('button.open-preferences')?.addEventListener('click', () => {
   webkit.messageHandlers.controller.postMessage('open-preferences');
 });
+
+document.getElementById('github-link')?.addEventListener('click', (event) => {
+  event.preventDefault();
+  webkit.messageHandlers.controller.postMessage('open-github');
+});
