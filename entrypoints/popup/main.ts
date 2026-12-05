@@ -35,6 +35,7 @@ let lastAnnouncedCount = -1
 let closingAfterResolution = false
 
 type RuntimeLike = {
+  getManifest?: () => { version?: string }
   connect?: (info: { name: string }) => {
     postMessage: (msg: PopupPortToBgMessage) => void
     onMessage: { addListener: (fn: (msg: unknown) => void) => void }
@@ -46,6 +47,12 @@ const runtime: RuntimeLike | undefined =
   (globalThis as unknown as { browser?: { runtime?: RuntimeLike }; chrome?: { runtime?: RuntimeLike } })
     .browser?.runtime ??
   (globalThis as unknown as { chrome?: { runtime?: RuntimeLike } }).chrome?.runtime
+
+const appVersionEl = document.getElementById('app-version')
+const manifestVersion = runtime?.getManifest?.()?.version
+if (appVersionEl && manifestVersion) {
+  appVersionEl.textContent = `v${manifestVersion}`
+}
 
 const port =
   runtime && typeof runtime.connect === 'function'
