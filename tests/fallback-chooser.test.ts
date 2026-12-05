@@ -25,6 +25,9 @@ describe('FallbackChooserController', () => {
         requestId: 'req-1',
         origin: 'https://example.com',
         scanning: true,
+        filterSummary: '0x0D03',
+        filteredOutCount: 0,
+        filteredOutExamples: [],
         devices: [
           {
             id: 'dev-1',

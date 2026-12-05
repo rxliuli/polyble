@@ -472,6 +472,10 @@ test.describe('PolyBLE real browser E2E', () => {
 
     await page.addInitScript(() => {
       const listeners: Array<(m: unknown) => void> = []
+      ;(window as unknown as { __popupCloseCount?: number }).__popupCloseCount = 0
+      window.close = () => {
+        ;(window as unknown as { __popupCloseCount: number }).__popupCloseCount += 1
+      }
       ;(window as unknown as { __pushPopupStatus?: (m: unknown) => void }).__pushPopupStatus = (
         m: unknown,
       ) => {
@@ -504,6 +508,9 @@ test.describe('PolyBLE real browser E2E', () => {
             requestId: 'req-99',
             origin: 'http://localhost:5179',
             scanning: true,
+            filterSummary: 'name "EDIFIER…"',
+            filteredOutCount: 2,
+            filteredOutExamples: ['Other Device'],
             devices: [
               {
                 id: 'edifier-w820nb-1',
@@ -533,8 +540,28 @@ test.describe('PolyBLE real browser E2E', () => {
       requestId: 'req-99',
       deviceId: 'edifier-w820nb-1',
     })
+    // Popup must wait for background acknowledgement before calling window.close()
+    expect(
+      await page.evaluate(() => (window as unknown as { __popupCloseCount: number }).__popupCloseCount),
+    ).toBe(0)
 
-    // Push connected dashboard state and click Disconnect
+    // First status update with pendingChooser: null acknowledges selection and closes popup
+    await page.evaluate(() => {
+      ;(window as unknown as { __pushPopupStatus: (m: unknown) => void }).__pushPopupStatus({
+        type: 'status',
+        status: {
+          adapterState: 'poweredOn',
+          nativeReachable: true,
+          pendingChooser: null,
+          connectedDevices: [],
+        },
+      })
+    })
+    expect(
+      await page.evaluate(() => (window as unknown as { __popupCloseCount: number }).__popupCloseCount),
+    ).toBe(1)
+
+    // Subsequent open renders connected dashboard state and Disconnect works
     await page.evaluate(() => {
       ;(window as unknown as { __pushPopupStatus: (m: unknown) => void }).__pushPopupStatus({
         type: 'status',

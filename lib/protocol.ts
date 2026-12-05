@@ -207,6 +207,9 @@ export interface PendingChooserSnapshot {
   origin: string
   tabTitle?: string
   scanning: boolean
+  filterSummary: string
+  filteredOutCount: number
+  filteredOutExamples: string[]
   devices: DiscoveredPeripheral[]
   error?: string
 }

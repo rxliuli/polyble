@@ -13,6 +13,7 @@ const liveStatus = document.getElementById('live-status') as HTMLParagraphElemen
 const chooserSection = document.getElementById('chooser-section') as HTMLElement
 const dashboardSection = document.getElementById('dashboard-section') as HTMLElement
 const chooserOrigin = document.getElementById('chooser-origin') as HTMLParagraphElement
+const chooserFilter = document.getElementById('chooser-filter') as HTMLParagraphElement
 const scanProgressWrap = document.getElementById('scan-progress-wrap') as HTMLDivElement
 const chooserError = document.getElementById('chooser-error') as HTMLParagraphElement
 const deviceList = document.getElementById('device-list') as HTMLUListElement
@@ -28,6 +29,7 @@ const connectionEmpty = document.getElementById('connection-empty') as HTMLParag
 let currentStatus: ExtensionStatusSnapshot | null = null
 let selectedDeviceId: string | null = null
 let lastAnnouncedCount = -1
+let closingAfterResolution = false
 
 type RuntimeLike = {
   connect?: (info: { name: string }) => {
@@ -114,6 +116,8 @@ function renderStatus(status: ExtensionStatusSnapshot): void {
     dashboardSection.hidden = true
 
     chooserOrigin.textContent = `${chooser.origin} wants to pair`
+    chooserFilter.hidden = !chooser.filterSummary
+    chooserFilter.textContent = chooser.filterSummary ? `Filter: ${chooser.filterSummary}` : ''
     scanProgressWrap.hidden = !chooser.scanning
 
     const errText = chooser.error ?? alertMsg
@@ -138,11 +142,19 @@ function renderStatus(status: ExtensionStatusSnapshot): void {
     if (chooser.devices.length === 0) {
       deviceList.replaceChildren()
       deviceEmpty.hidden = false
-      deviceEmpty.textContent = errText
-        ? 'Check the Bluetooth status above, then tap Rescan.'
-        : chooser.scanning
+      if (errText) {
+        deviceEmpty.textContent = 'Check the Bluetooth status above, then tap Rescan.'
+      } else if (chooser.filteredOutCount > 0) {
+        const names =
+          chooser.filteredOutExamples.length > 0
+            ? ` (including ${chooser.filteredOutExamples.join(', ')})`
+            : ''
+        deviceEmpty.textContent = `No devices matched this site's filter yet. Detected ${chooser.filteredOutCount} other nearby/connected BLE ${chooser.filteredOutCount === 1 ? 'device' : 'devices'}${names}.`
+      } else {
+        deviceEmpty.textContent = chooser.scanning
           ? 'Scanning for nearby Bluetooth Low Energy devices…'
           : 'No compatible devices found.'
+      }
     } else {
       deviceEmpty.hidden = true
       const rows = chooser.devices.map((dev) => {
@@ -183,6 +195,11 @@ function renderStatus(status: ExtensionStatusSnapshot): void {
       deviceList.replaceChildren(...rows)
     }
   } else {
+    if (closingAfterResolution) {
+      closingAfterResolution = false
+      window.close()
+      return
+    }
     chooserSection.hidden = true
     dashboardSection.hidden = false
     selectedDeviceId = null
@@ -232,11 +249,25 @@ function renderStatus(status: ExtensionStatusSnapshot): void {
   }
 }
 
+function closeWhenBackgroundConfirms(): void {
+  closingAfterResolution = true
+  pairBtn.disabled = true
+  cancelBtn.disabled = true
+  // Wait for Background to acknowledge via `status` (pendingChooser === null) before
+  // closing the popup, avoiding a Safari port.onDisconnect race with postMessage.
+  setTimeout(() => {
+    if (closingAfterResolution) {
+      closingAfterResolution = false
+      window.close()
+    }
+  }, 300)
+}
+
 function confirmPair(): void {
   const reqId = currentStatus?.pendingChooser?.requestId
   if (!reqId || !selectedDeviceId) return
   postToBg({ type: 'chooser:select', requestId: reqId, deviceId: selectedDeviceId })
-  window.close()
+  closeWhenBackgroundConfirms()
 }
 
 pairBtn.addEventListener('click', confirmPair)
@@ -245,6 +276,8 @@ cancelBtn.addEventListener('click', () => {
   const reqId = currentStatus?.pendingChooser?.requestId
   if (reqId) {
     postToBg({ type: 'chooser:cancel', requestId: reqId })
+    closeWhenBackgroundConfirms()
+    return
   }
   window.close()
 })

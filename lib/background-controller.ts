@@ -1,4 +1,4 @@
-import { extractHardwareScanServices, matchesPeripheral } from './filters'
+import { matchesPeripheral } from './filters'
 import { NativeEventPump, type NativeMessenger } from './native-bridge'
 import {
   type AdapterState,
@@ -20,7 +20,7 @@ import {
   type SerializedError,
   type TabPortToBgMessage,
 } from './protocol'
-import { normalizeCoreBluetoothUUID } from './uuid'
+import { formatUuidForDisplay, normalizeCoreBluetoothUUID } from './uuid'
 
 export interface BackgroundHost {
   openPopup: () => Promise<void>
@@ -55,9 +55,37 @@ interface ActiveChooser {
   options: NormalizedRequestDeviceOptions
   scanning: boolean
   devices: Map<string, DiscoveredPeripheral>
+  observedDevices: Map<string, DiscoveredPeripheral>
   fallbackOpen: boolean
   fallbackTimer?: ReturnType<typeof setTimeout>
   error?: string
+}
+
+function summarizeFilters(options: NormalizedRequestDeviceOptions): string {
+  if (options.acceptAllDevices) return 'All Bluetooth devices'
+  const parts: string[] = []
+  for (const f of options.filters) {
+    const clauses: string[] = []
+    if (f.name) clauses.push(`name "${f.name}"`)
+    if (f.namePrefix) clauses.push(`name "${f.namePrefix}…"`)
+    if (f.services?.length) {
+      clauses.push(f.services.map(formatUuidForDisplay).join(' + '))
+    }
+    if (f.manufacturerData?.length) {
+      clauses.push(
+        f.manufacturerData
+          .map((m) => `mfg 0x${m.companyIdentifier.toString(16).padStart(4, '0')}`)
+          .join(', '),
+      )
+    }
+    if (f.serviceData?.length) {
+      clauses.push(
+        f.serviceData.map((s) => `data ${formatUuidForDisplay(s.service)}`).join(', '),
+      )
+    }
+    if (clauses.length > 0) parts.push(clauses.join(' & '))
+  }
+  return parts.slice(0, 3).join(' or ') + (parts.length > 3 ? ` (+${parts.length - 3} more)` : '')
 }
 
 export class BackgroundController {
@@ -266,11 +294,26 @@ export class BackgroundController {
       return (b.rssi ?? -127) - (a.rssi ?? -127)
     })
 
+    const filteredOut: DiscoveredPeripheral[] = []
+    for (const [id, dev] of chooser.observedDevices.entries()) {
+      if (!chooser.devices.has(id)) {
+        filteredOut.push(dev)
+      }
+    }
+    const filteredOutExamples = filteredOut
+      .map((d) => d.name || d.localName)
+      .filter((n): n is string => Boolean(n && n.trim()))
+      .filter((n, idx, arr) => arr.indexOf(n) === idx)
+      .slice(0, 3)
+
     return {
       requestId: chooser.requestId,
       origin: chooser.origin,
       tabTitle: chooser.tabTitle,
       scanning: chooser.scanning,
+      filterSummary: summarizeFilters(chooser.options),
+      filteredOutCount: filteredOut.length,
+      filteredOutExamples,
       devices,
       error: chooser.error,
     }
@@ -351,6 +394,7 @@ export class BackgroundController {
       options,
       scanning: true,
       devices: new Map(),
+      observedDevices: new Map(),
       fallbackOpen: false,
     }
     this.pendingChooser = chooser
@@ -397,7 +441,9 @@ export class BackgroundController {
   }
 
   private async beginNativeScan(chooser: ActiveChooser): Promise<void> {
-    const hardwareServices = extractHardwareScanServices(chooser.options)
+    // Use broad foreground CoreBluetooth scanning (`serviceUuids: undefined`) and apply exact
+    // W3C filter matching in JS so peripherals advertising via Service Data or overflow UUIDs
+    // are never dropped by hardware filter quirks, and we can surface helpful filter diagnostics.
     const retrieveServiceUuids =
       chooser.options.allowedServices.length > 0 ? chooser.options.allowedServices : undefined
 
@@ -406,7 +452,6 @@ export class BackgroundController {
       connectedPeripherals?: DiscoveredPeripheral[]
     }>({
       action: 'startScan',
-      serviceUuids: hardwareServices,
       retrieveServiceUuids,
     })
 
@@ -438,6 +483,7 @@ export class BackgroundController {
     const chooser = this.pendingChooser
     if (!chooser) return
     chooser.devices.clear()
+    chooser.observedDevices.clear()
     chooser.error = undefined
     chooser.scanning = true
     this.broadcastStatus()
@@ -865,7 +911,7 @@ export class BackgroundController {
     }
 
     // Merge previously observed advertisement fields (e.g. scan response vs adv packet)
-    const prev = chooser.devices.get(normalized.id)
+    const prev = chooser.observedDevices.get(normalized.id)
     const merged: DiscoveredPeripheral = prev
       ? {
           ...prev,
@@ -878,6 +924,8 @@ export class BackgroundController {
           connectedToSystem: normalized.connectedToSystem ?? prev.connectedToSystem,
         }
       : normalized
+
+    chooser.observedDevices.set(merged.id, merged)
 
     if (matchesPeripheral(merged, chooser.options)) {
       chooser.devices.set(merged.id, merged)

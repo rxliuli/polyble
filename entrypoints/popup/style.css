@@ -222,6 +222,13 @@ h2 {
   word-break: break-all;
 }
 
+.filter-label {
+  margin: 2px 0 0;
+  font-size: 11.5px;
+  color: var(--muted);
+  word-break: break-word;
+}
+
 .progress-wrap progress {
   display: block;
   width: 100%;

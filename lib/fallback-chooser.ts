@@ -537,11 +537,19 @@ export class FallbackChooserController {
     if (chooser.devices.length === 0) {
       this.listEl.replaceChildren()
       this.emptyEl.hidden = false
-      this.emptyEl.textContent = errorMsg
-        ? 'Resolve the Bluetooth status above, then tap Rescan.'
-        : chooser.scanning
+      if (errorMsg) {
+        this.emptyEl.textContent = 'Resolve the Bluetooth status above, then tap Rescan.'
+      } else if (chooser.filteredOutCount > 0) {
+        const names =
+          chooser.filteredOutExamples.length > 0
+            ? ` (including ${chooser.filteredOutExamples.join(', ')})`
+            : ''
+        this.emptyEl.textContent = `No devices matched filter (${chooser.filterSummary}) yet. Detected ${chooser.filteredOutCount} other nearby/connected BLE ${chooser.filteredOutCount === 1 ? 'device' : 'devices'}${names}.`
+      } else {
+        this.emptyEl.textContent = chooser.scanning
           ? 'Searching for nearby Bluetooth Low Energy devices… Make sure your device is powered on and nearby.'
           : 'No matching devices found.'
+      }
       return
     }
 
