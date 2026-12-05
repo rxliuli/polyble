@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
+    <title>PolyBLE — Web Bluetooth</title>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="app-header">
+        <div class="brand">
+          <svg class="brand-icon" viewBox="0 0 24 24" aria-hidden="true">
+            <path
+              d="M7 7.5 16.5 16 12 20V4l4.5 4L7 16.5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+          </svg>
+          <div>
+            <h1>PolyBLE</h1>
+            <p class="subtitle">Web Bluetooth for Safari</p>
+          </div>
+        </div>
+        <span id="adapter-badge" class="status-pill" data-state="unknown">Checking…</span>
+      </header>
+
+      <main class="app-main">
+        <p id="live-status" class="sr-status" aria-live="polite"></p>
+
+        <!-- Active device pairing request view -->
+        <section id="chooser-section" class="panel" hidden>
+          <div class="panel-header">
+            <h2>Pair Bluetooth Device</h2>
+            <p id="chooser-origin" class="origin-label"></p>
+          </div>
+
+          <div id="scan-progress-wrap" class="progress-wrap" hidden>
+            <progress aria-label="Scanning for Bluetooth devices"></progress>
+          </div>
+
+          <p id="chooser-error" class="alert-banner" role="alert" hidden></p>
+
+          <ul id="device-list" class="item-list" role="list"></ul>
+          <p id="device-empty" class="empty-copy" hidden></p>
+
+          <div class="chooser-actions">
+            <button id="rescan-btn" type="button" class="btn">Rescan</button>
+            <div class="chooser-actions-right">
+              <button id="cancel-btn" type="button" class="btn">Cancel</button>
+              <button id="pair-btn" type="button" class="btn btn-primary" disabled>Pair</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Idle / connection management view -->
+        <section id="dashboard-section" class="panel">
+          <p id="adapter-alert" class="alert-banner" role="alert" hidden></p>
+
+          <div class="section-heading">
+            <h2>Active Connections</h2>
+            <span id="conn-count" class="count-badge">0</span>
+          </div>
+
+          <ul id="connection-list" class="item-list" role="list"></ul>
+          <p id="connection-empty" class="empty-copy">
+            No Bluetooth devices connected right now. Open a website that uses Web Bluetooth and tap Connect to pair.
+          </p>
+        </section>
+      </main>
+
+      <footer class="app-footer">
+        <span>Open-source Web Bluetooth Polyfill</span>
+        <span class="version">v0.1.0</span>
+      </footer>
+    </div>
+
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>

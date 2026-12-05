@@ -1,0 +1,28 @@
+{
+  "name": "polyble",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Open-source Web Bluetooth API polyfill extension for Safari on iOS and macOS.",
+  "license": "MIT",
+  "scripts": {
+    "dev": "wxt -b safari",
+    "build": "wxt build -b safari",
+    "build:chrome": "wxt build",
+    "sync:safari": "node scripts/sync-safari-resources.mjs",
+    "build:safari": "pnpm build && pnpm sync:safari",
+    "build:macos": "pnpm build:safari && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (macOS)\" -configuration Debug CODE_SIGNING_ALLOWED=NO build",
+    "build:ios": "pnpm build:safari && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (iOS)\" -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "happy-dom": "^17.4.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.1",
+    "wxt": "^0.20.6"
+  }
+}

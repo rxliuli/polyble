@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>PolyBLE — Open-Source Web Bluetooth for Safari</title>
+    <link rel="stylesheet" href="../Style.css" />
+    <script src="../Script.js" defer></script>
+  </head>
+  <body>
+    <main class="container">
+      <header class="hero">
+        <img src="../Icon.png" width="88" height="88" alt="PolyBLE" class="app-icon" />
+        <h1>PolyBLE</h1>
+        <p class="tagline">Open-source Web Bluetooth polyfill for Safari</p>
+      </header>
+
+      <section class="card" aria-labelledby="ble-heading">
+        <div class="card-row">
+          <h2 id="ble-heading">Bluetooth Access</h2>
+          <span id="ble-pill" class="pill" data-state="unknown">Not Checked</span>
+        </div>
+        <p id="ble-copy" class="card-copy">
+          PolyBLE uses CoreBluetooth locally on your device to bridge the standard <code>navigator.bluetooth</code> API to approved websites in Safari.
+        </p>
+        <div class="actions">
+          <button id="request-ble-btn" type="button" class="btn btn-primary">
+            Allow Bluetooth Access
+          </button>
+          <button id="open-ios-settings-btn" type="button" class="btn platform-ios" hidden>
+            Open Settings
+          </button>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="safari-heading">
+        <div class="card-row">
+          <h2 id="safari-heading">Safari Extension</h2>
+          <span id="ext-pill" class="pill platform-mac" data-state="unknown">Checking…</span>
+        </div>
+
+        <p class="card-copy platform-ios">
+          Enable PolyBLE in <strong>Settings → Apps → Safari → Extensions → PolyBLE</strong> and grant website access for sites where you want to use Web Bluetooth.
+        </p>
+        <p class="card-copy platform-mac state-unknown">
+          Enable PolyBLE in Safari Settings → Extensions, and allow it on websites where you want to use Web Bluetooth.
+        </p>
+        <p class="card-copy platform-mac state-on">
+          PolyBLE’s Safari extension is enabled. Open any Web Bluetooth site in Safari and click Connect to pair a BLE device.
+        </p>
+        <p class="card-copy platform-mac state-off">
+          PolyBLE’s Safari extension is currently turned off. Enable it in Safari Settings → Extensions.
+        </p>
+
+        <div class="actions platform-mac">
+          <button type="button" class="btn open-preferences">
+            Open Safari Extensions Settings…
+          </button>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>
