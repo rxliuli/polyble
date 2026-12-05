@@ -251,6 +251,18 @@ h2 {
   justify-content: space-between;
 }
 
+#authorized-block {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
+#authorized-block[hidden] {
+  display: none;
+}
+
 .count-badge {
   min-width: 22px;
   padding: 1px 7px;

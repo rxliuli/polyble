@@ -25,6 +25,9 @@ const adapterAlert = document.getElementById('adapter-alert') as HTMLParagraphEl
 const connCount = document.getElementById('conn-count') as HTMLSpanElement
 const connectionList = document.getElementById('connection-list') as HTMLUListElement
 const connectionEmpty = document.getElementById('connection-empty') as HTMLParagraphElement
+const authorizedBlock = document.getElementById('authorized-block') as HTMLDivElement
+const authCount = document.getElementById('auth-count') as HTMLSpanElement
+const authorizedList = document.getElementById('authorized-list') as HTMLUListElement
 
 let currentStatus: ExtensionStatusSnapshot | null = null
 let selectedDeviceId: string | null = null
@@ -246,6 +249,44 @@ function renderStatus(status: ExtensionStatusSnapshot): void {
       })
       connectionList.replaceChildren(...items)
     }
+
+    const authorized = status.authorizedDevices ?? []
+    authorizedBlock.hidden = authorized.length === 0
+    authCount.textContent = String(authorized.length)
+    if (authorized.length > 0) {
+      const authItems = authorized.map((dev) => {
+        const li = document.createElement('li')
+        li.className = 'connection-card'
+
+        const info = document.createElement('div')
+        info.className = 'item-info'
+        const name = document.createElement('span')
+        name.className = 'item-title'
+        name.textContent = dev.name || 'Bluetooth Device'
+        const meta = document.createElement('span')
+        meta.className = 'item-meta'
+        meta.textContent = dev.origin
+        info.append(name, meta)
+
+        const forgetBtn = document.createElement('button')
+        forgetBtn.type = 'button'
+        forgetBtn.className = 'btn'
+        forgetBtn.textContent = 'Forget'
+        forgetBtn.setAttribute(
+          'aria-label',
+          `Forget ${dev.name || 'Bluetooth Device'} on ${dev.origin}`,
+        )
+        forgetBtn.addEventListener('click', () => {
+          postToBg({ type: 'device:forget', origin: dev.origin, deviceId: dev.id })
+        })
+
+        li.append(info, forgetBtn)
+        return li
+      })
+      authorizedList.replaceChildren(...authItems)
+    } else {
+      authorizedList.replaceChildren()
+    }
   }
 }
 
@@ -307,5 +348,6 @@ if (port) {
     nativeError: 'Preview mode — load PolyBLE in Safari to connect to CoreBluetooth.',
     pendingChooser: null,
     connectedDevices: [],
+    authorizedDevices: [],
   })
 }

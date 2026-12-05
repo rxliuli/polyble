@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { BackgroundController } from '@/lib/background-controller'
+import {
+  BackgroundController,
+  type PermissionStore,
+  type PersistedPermissionsMap,
+} from '@/lib/background-controller'
 import type { NativeMessenger } from '@/lib/native-bridge'
 import { installWebBluetoothPolyfill, type PolyBLETransport } from '@/lib/polyfill'
 import {
@@ -174,7 +178,10 @@ class MockCoreBluetoothMessenger implements NativeMessenger {
   }
 }
 
-function createHarness(options: { popupSucceeds: boolean }) {
+function createHarness(options: {
+  popupSucceeds: boolean
+  permissionStore?: PermissionStore
+}) {
   const messenger = new MockCoreBluetoothMessenger()
   const tabMessages: BgToTabPortMessage[] = []
   const popupMessages: BgToPopupPortMessage[] = []
@@ -185,6 +192,7 @@ function createHarness(options: { popupSucceeds: boolean }) {
   const eventListeners = new Set<(ev: PushEventPayload) => void>()
 
   const controller = new BackgroundController(messenger, {
+    permissionStore: options.permissionStore,
     popupFallbackDelayMs: 30,
     pollTimeoutMs: 60,
     openPopup: async () => {
@@ -424,5 +432,56 @@ describe('PolyBLE end-to-end Web Bluetooth flow', () => {
       true,
     )
     installed.uninstall()
+  })
+
+  it('persists authorized devices across BackgroundController restarts for getDevices() and forget()', async () => {
+    let persisted: PersistedPermissionsMap = {}
+    const store: PermissionStore = {
+      load: async () => structuredClone(persisted),
+      save: async (data) => {
+        persisted = structuredClone(data)
+      },
+    }
+
+    // Session 1: authorize device once via requestDevice()
+    const first = createHarness({ popupSucceeds: true, permissionStore: store })
+    const win1 = { navigator: {} } as unknown as Window & typeof globalThis
+    const inst1 = installWebBluetoothPolyfill(win1, first.transport)!
+
+    const reqPromise = inst1.bluetooth.requestDevice({
+      filters: [{ namePrefix: 'EDIFIER' }],
+      optionalServices: [EDIFIER_SERVICE],
+    })
+    await new Promise((r) => setTimeout(r, 40))
+    const reqId = first.popupMessages.at(-1)!.status.pendingChooser!.requestId
+    first.controller.handlePopupMessage('popup-1', {
+      type: 'chooser:select',
+      requestId: reqId,
+      deviceId: 'dev-edifier-1',
+    })
+    await reqPromise
+    inst1.uninstall()
+
+    // Session 2: brand new BackgroundController (simulates Safari restart / page reload)
+    const second = createHarness({ popupSucceeds: true, permissionStore: store })
+    const win2 = { navigator: {} } as unknown as Window & typeof globalThis
+    const inst2 = installWebBluetoothPolyfill(win2, second.transport)!
+
+    const remembered = await inst2.bluetooth.getDevices()
+    expect(remembered).toHaveLength(1)
+    expect(remembered[0].id).toBe('dev-edifier-1')
+    expect(remembered[0].name).toBe('EDIFIER W820NB')
+
+    // Reconnect and access allowed service directly without calling requestDevice()
+    const server = await remembered[0].gatt.connect()
+    const services = await server.getPrimaryServices()
+    expect(services.map((s) => s.uuid)).toEqual([EDIFIER_SERVICE])
+
+    // Forget removes device from persisted storage
+    await remembered[0].forget()
+    expect(await inst2.bluetooth.getDevices()).toEqual([])
+    expect(persisted).toEqual({})
+
+    inst2.uninstall()
   })
 })

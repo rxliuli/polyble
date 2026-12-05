@@ -1,4 +1,8 @@
-import { BackgroundController } from '@/lib/background-controller'
+import {
+  BackgroundController,
+  type PermissionStore,
+  type PersistedPermissionsMap,
+} from '@/lib/background-controller'
 import { SafariNativeMessenger } from '@/lib/native-bridge'
 import {
   POLYBLE_PORT_POPUP,
@@ -6,6 +10,32 @@ import {
   type PopupPortToBgMessage,
   type TabPortToBgMessage,
 } from '@/lib/protocol'
+
+const PERMISSIONS_STORAGE_KEY = 'polyble:permissions'
+
+function createBrowserPermissionStore(): PermissionStore {
+  return {
+    async load(): Promise<PersistedPermissionsMap> {
+      try {
+        const result = await browser.storage.local.get(PERMISSIONS_STORAGE_KEY)
+        const stored = result?.[PERMISSIONS_STORAGE_KEY]
+        if (stored && typeof stored === 'object') {
+          return stored as PersistedPermissionsMap
+        }
+      } catch {
+        // Ignore storage read errors
+      }
+      return {}
+    },
+    async save(data: PersistedPermissionsMap): Promise<void> {
+      try {
+        await browser.storage.local.set({ [PERMISSIONS_STORAGE_KEY]: data })
+      } catch {
+        // Ignore storage write errors
+      }
+    },
+  }
+}
 
 export default defineBackground(() => {
   type RuntimePort = ReturnType<typeof browser.runtime.connect>
@@ -15,6 +45,7 @@ export default defineBackground(() => {
 
   const messenger = new SafariNativeMessenger()
   const controller = new BackgroundController(messenger, {
+    permissionStore: createBrowserPermissionStore(),
     openPopup: async () => {
       const actionApi = (
         browser as unknown as {

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="color-scheme" content="light dark">
     <title>PolyBLE — Web Bluetooth</title>
-    <script type="module" crossorigin src="/chunks/popup-DEBrA6s1.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/popup-l66OMqlQ.css">
+    <script type="module" crossorigin src="/chunks/popup-BicLyuLk.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/popup-BKC3qRAy.css">
   </head>
   <body>
     <div class="app">
@@ -65,6 +65,14 @@
           <p id="connection-empty" class="empty-copy">
             No Bluetooth devices connected right now. Open a website that uses Web Bluetooth and tap Connect to pair.
           </p>
+
+          <div id="authorized-block" hidden>
+            <div class="section-heading">
+              <h2>Remembered Devices</h2>
+              <span id="auth-count" class="count-badge">0</span>
+            </div>
+            <ul id="authorized-list" class="item-list" role="list"></ul>
+          </div>
         </section>
       </main>
 

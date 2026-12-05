@@ -522,6 +522,7 @@ test.describe('PolyBLE real browser E2E', () => {
             ],
           },
           connectedDevices: [],
+          authorizedDevices: [],
         },
       })
     })
@@ -554,6 +555,7 @@ test.describe('PolyBLE real browser E2E', () => {
           nativeReachable: true,
           pendingChooser: null,
           connectedDevices: [],
+          authorizedDevices: [],
         },
       })
     })
@@ -574,6 +576,14 @@ test.describe('PolyBLE real browser E2E', () => {
               id: 'edifier-w820nb-1',
               name: 'EDIFIER W820NB',
               origin: 'http://localhost:5179',
+            },
+          ],
+          authorizedDevices: [
+            {
+              id: 'edifier-w820nb-1',
+              name: 'EDIFIER W820NB',
+              origin: 'http://localhost:5179',
+              connected: true,
             },
           ],
         },

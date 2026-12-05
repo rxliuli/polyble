@@ -377,48 +377,88 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
         return nil
     }
 
+    private func whenCentralReady(timeoutSeconds: Double = 3.0, completion: @escaping (CBManagerState) -> Void) {
+        let manager = ensureCentralManager()
+        if manager.state != .unknown && manager.state != .resetting {
+            completion(manager.state)
+            return
+        }
+
+        let timeout = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            let waiters = self.pendingAvailabilityWaiters
+            self.pendingAvailabilityWaiters.removeAll()
+            let state = self.centralManager?.state ?? .unknown
+            for waiter in waiters {
+                waiter.completion(.success(state))
+            }
+        }
+        queue.asyncAfter(deadline: .now() + timeoutSeconds, execute: timeout)
+        pendingAvailabilityWaiters.append(
+            PendingOperation(timeoutWork: timeout) { result in
+                switch result {
+                case .success(let state):
+                    completion(state)
+                case .failure:
+                    completion(.unknown)
+                }
+            }
+        )
+    }
+
     private func handleConnect(message: [String: Any], completion: @escaping ([String: Any]) -> Void) {
-        guard let deviceId = message["deviceId"] as? String,
-              let peripheral = resolvePeripheral(deviceId: deviceId) else {
+        guard let deviceId = message["deviceId"] as? String else {
             completion(errorResponse(name: "NotFoundError", message: "Bluetooth peripheral not found."))
             return
         }
 
-        let manager = ensureCentralManager()
-        guard manager.state == .poweredOn else {
-            completion(errorResponse(name: "NetworkError", message: "Bluetooth adapter is not powered on (\(adapterStateString(manager.state)))."))
-            return
-        }
+        // Wait briefly for CBCentralManager to transition out of `.unknown` on cold start
+        // (e.g., when a page calls `getDevices()` -> `gatt.connect()` right after Safari launches).
+        whenCentralReady(timeoutSeconds: 3.0) { [weak self] state in
+            guard let self else {
+                completion(errorResponse(name: "NetworkError", message: "PolyBLE native manager unavailable."))
+                return
+            }
+            guard state == .poweredOn else {
+                completion(errorResponse(name: "NetworkError", message: "Bluetooth adapter is not powered on (\(adapterStateString(state)))."))
+                return
+            }
+            guard let peripheral = self.resolvePeripheral(deviceId: deviceId),
+                  let manager = self.centralManager else {
+                completion(errorResponse(name: "NotFoundError", message: "Bluetooth peripheral not found."))
+                return
+            }
 
-        peripheral.delegate = self
-        if peripheral.state == .connected {
-            completion(okResponse(["connected": true]))
-            return
-        }
+            peripheral.delegate = self
+            if peripheral.state == .connected {
+                completion(okResponse(["connected": true]))
+                return
+            }
 
-        let pid = peripheral.identifier
-        let timeout = DispatchWorkItem { [weak self] in
-            guard let self else { return }
-            let waiters = self.pendingConnects.removeValue(forKey: pid) ?? []
-            if !waiters.isEmpty {
-                manager.cancelPeripheralConnection(peripheral)
-                for waiter in waiters {
-                    waiter.completion(.failure(BLEBridgeError(name: "NetworkError", message: "Timed out connecting to Bluetooth device.")))
+            let pid = peripheral.identifier
+            let timeout = DispatchWorkItem { [weak self] in
+                guard let self else { return }
+                let waiters = self.pendingConnects.removeValue(forKey: pid) ?? []
+                if !waiters.isEmpty {
+                    manager.cancelPeripheralConnection(peripheral)
+                    for waiter in waiters {
+                        waiter.completion(.failure(BLEBridgeError(name: "NetworkError", message: "Timed out connecting to Bluetooth device.")))
+                    }
                 }
             }
-        }
-        queue.asyncAfter(deadline: .now() + 15.0, execute: timeout)
+            self.queue.asyncAfter(deadline: .now() + 15.0, execute: timeout)
 
-        let op = PendingOperation<Void>(timeoutWork: timeout) { result in
-            switch result {
-            case .success:
-                completion(okResponse(["connected": true]))
-            case .failure(let err):
-                completion(errorResponse(name: err.name, message: err.message))
+            let op = PendingOperation<Void>(timeoutWork: timeout) { result in
+                switch result {
+                case .success:
+                    completion(okResponse(["connected": true]))
+                case .failure(let err):
+                    completion(errorResponse(name: err.name, message: err.message))
+                }
             }
+            self.pendingConnects[pid, default: []].append(op)
+            manager.connect(peripheral, options: nil)
         }
-        pendingConnects[pid, default: []].append(op)
-        manager.connect(peripheral, options: nil)
     }
 
     private func handleDisconnect(message: [String: Any], completion: @escaping ([String: Any]) -> Void) {

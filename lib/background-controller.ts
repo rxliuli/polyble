@@ -2,6 +2,7 @@ import { matchesPeripheral } from './filters'
 import { NativeEventPump, type NativeMessenger } from './native-bridge'
 import {
   type AdapterState,
+  type AuthorizedDeviceSnapshot,
   type BgToPopupPortMessage,
   type BgToTabPortMessage,
   type ConnectedDeviceSnapshot,
@@ -22,10 +23,25 @@ import {
 } from './protocol'
 import { formatUuidForDisplay, normalizeCoreBluetoothUUID } from './uuid'
 
+export interface PersistedOriginDevice {
+  deviceId: string
+  name?: string
+  allowedServices: string[]
+  grantedAt: number
+}
+
+export type PersistedPermissionsMap = Record<string, PersistedOriginDevice[]>
+
+export interface PermissionStore {
+  load: () => Promise<PersistedPermissionsMap>
+  save: (data: PersistedPermissionsMap) => Promise<void>
+}
+
 export interface BackgroundHost {
   openPopup: () => Promise<void>
   postToTab: (portId: string, message: BgToTabPortMessage) => void
   postToPopup: (portId: string, message: BgToPopupPortMessage) => void
+  permissionStore?: PermissionStore
   popupFallbackDelayMs?: number
   pollTimeoutMs?: number
 }
@@ -44,6 +60,7 @@ interface OriginPermission {
   deviceId: string
   name?: string
   allowedServices: Set<string>
+  grantedAt: number
 }
 
 interface ActiveChooser {
@@ -106,6 +123,8 @@ export class BackgroundController {
   private nativeReachable = true
   private nativeError: string | undefined
   private chooserSeq = 0
+  private permissionsLoaded = false
+  private permissionsLoadPromise: Promise<void> | null = null
 
   constructor(messenger: NativeMessenger, host: BackgroundHost) {
     this.messenger = messenger
@@ -127,6 +146,63 @@ export class BackgroundController {
       },
       host.pollTimeoutMs ?? 12000,
     )
+  }
+
+  private async ensurePermissionsLoaded(): Promise<void> {
+    if (this.permissionsLoaded) return
+    if (!this.host.permissionStore) {
+      this.permissionsLoaded = true
+      return
+    }
+    if (!this.permissionsLoadPromise) {
+      this.permissionsLoadPromise = this.host.permissionStore
+        .load()
+        .then((raw) => {
+          if (!raw || typeof raw !== 'object') return
+          for (const [origin, list] of Object.entries(raw)) {
+            if (!Array.isArray(list)) continue
+            let originMap = this.originPermissions.get(origin)
+            if (!originMap) {
+              originMap = new Map()
+              this.originPermissions.set(origin, originMap)
+            }
+            for (const item of list) {
+              if (!item || typeof item.deviceId !== 'string') continue
+              const existing = originMap.get(item.deviceId)
+              const services = new Set<string>(existing?.allowedServices ?? [])
+              for (const svc of item.allowedServices ?? []) {
+                services.add(normalizeCoreBluetoothUUID(svc))
+              }
+              originMap.set(item.deviceId, {
+                deviceId: item.deviceId,
+                name: existing?.name ?? item.name,
+                allowedServices: services,
+                grantedAt: existing?.grantedAt ?? item.grantedAt ?? Date.now(),
+              })
+            }
+          }
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          this.permissionsLoaded = true
+        })
+    }
+    await this.permissionsLoadPromise
+  }
+
+  private async persistPermissions(): Promise<void> {
+    if (!this.host.permissionStore) return
+    const serialized: PersistedPermissionsMap = {}
+    for (const [origin, map] of this.originPermissions.entries()) {
+      if (map.size === 0) continue
+      serialized[origin] = Array.from(map.values()).map((p) => ({
+        deviceId: p.deviceId,
+        name: p.name,
+        allowedServices: Array.from(p.allowedServices),
+        grantedAt: p.grantedAt,
+      }))
+    }
+    await this.host.permissionStore.save(serialized).catch(() => undefined)
   }
 
   registerTabPort(portId: string, tabId?: number, tabTitle?: string): void {
@@ -180,7 +256,7 @@ export class BackgroundController {
     }
 
     this.syncPumpLifecycle()
-    void this.refreshAdapterState().then(() => {
+    void Promise.all([this.ensurePermissionsLoaded(), this.refreshAdapterState()]).then(() => {
       this.sendStatusToPopup(portId)
     })
   }
@@ -236,7 +312,7 @@ export class BackgroundController {
 
   handlePopupMessage(portId: string, message: PopupPortToBgMessage): void {
     if (message.type === 'popup:get-status') {
-      void this.refreshAdapterState().then(() => {
+      void Promise.all([this.ensurePermissionsLoaded(), this.refreshAdapterState()]).then(() => {
         this.sendStatusToPopup(portId)
       })
       return
@@ -259,6 +335,10 @@ export class BackgroundController {
     }
     if (message.type === 'device:disconnect') {
       void this.disconnectDeviceById(message.deviceId)
+      return
+    }
+    if (message.type === 'device:forget') {
+      void this.forgetAuthorizedDevice(message.origin, message.deviceId)
     }
   }
 
@@ -273,12 +353,25 @@ export class BackgroundController {
       })
     }
 
+    const authorizedDevices: AuthorizedDeviceSnapshot[] = []
+    for (const [origin, map] of this.originPermissions.entries()) {
+      for (const perm of map.values()) {
+        authorizedDevices.push({
+          id: perm.deviceId,
+          name: perm.name,
+          origin,
+          connected: this.activeConnections.has(perm.deviceId),
+        })
+      }
+    }
+
     return {
       adapterState: this.adapterState,
       nativeReachable: this.nativeReachable,
       nativeError: this.nativeError,
       pendingChooser: this.pendingChooser ? this.buildChooserSnapshot(this.pendingChooser) : null,
       connectedDevices,
+      authorizedDevices,
     }
   }
 
@@ -517,7 +610,9 @@ export class BackgroundController {
       })
     }
 
-    // Record granted device + allowed services for this origin
+    await this.ensurePermissionsLoaded()
+
+    // Record granted device + allowed services for this origin and persist to storage
     let originMap = this.originPermissions.get(chooser.origin)
     if (!originMap) {
       originMap = new Map()
@@ -533,7 +628,9 @@ export class BackgroundController {
       deviceId: device.id,
       name: resolvedName,
       allowedServices,
+      grantedAt: Date.now(),
     })
+    await this.persistPermissions()
 
     const info: DeviceInfo = {
       id: device.id,
@@ -605,6 +702,7 @@ export class BackgroundController {
     payload: RpcRequestPayload,
   ): Promise<void> {
     try {
+      await this.ensurePermissionsLoaded()
       switch (payload.method) {
         case 'getAvailability': {
           const res = await this.messenger.send<{ available?: boolean; state?: AdapterState }>({
@@ -629,7 +727,8 @@ export class BackgroundController {
           const perms = this.originPermissions.get(origin)
           const devices: DeviceInfo[] = []
           if (perms) {
-            for (const p of perms.values()) {
+            const ordered = Array.from(perms.values()).sort((a, b) => b.grantedAt - a.grantedAt)
+            for (const p of ordered) {
               devices.push({
                 id: p.deviceId,
                 name: p.name,
@@ -642,10 +741,7 @@ export class BackgroundController {
         }
 
         case 'forgetDevice': {
-          this.originPermissions.get(origin)?.delete(payload.deviceId)
-          if (session.connectedDevices.has(payload.deviceId)) {
-            await this.disconnectDeviceById(payload.deviceId)
-          }
+          await this.forgetAuthorizedDevice(origin, payload.deviceId)
           this.sendRpcOk(session.portId, rpcId, null)
           return
         }
@@ -881,6 +977,24 @@ export class BackgroundController {
               message: err instanceof Error ? err.message : String(err),
             }
       this.sendRpcErr(session.portId, rpcId, serialized)
+    }
+  }
+
+  private async forgetAuthorizedDevice(origin: string, deviceId: string): Promise<void> {
+    await this.ensurePermissionsLoaded()
+    const originMap = this.originPermissions.get(origin)
+    if (originMap) {
+      originMap.delete(deviceId)
+      if (originMap.size === 0) {
+        this.originPermissions.delete(origin)
+      }
+      await this.persistPermissions()
+    }
+    const owner = this.activeConnections.get(deviceId)
+    if (owner && owner.origin === origin) {
+      await this.disconnectDeviceById(deviceId)
+    } else {
+      this.broadcastStatus()
     }
   }
 

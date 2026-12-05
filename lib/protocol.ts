@@ -221,12 +221,20 @@ export interface ConnectedDeviceSnapshot {
   tabId?: number
 }
 
+export interface AuthorizedDeviceSnapshot {
+  id: string
+  name?: string
+  origin: string
+  connected: boolean
+}
+
 export interface ExtensionStatusSnapshot {
   adapterState: AdapterState
   nativeReachable: boolean
   nativeError?: string
   pendingChooser: PendingChooserSnapshot | null
   connectedDevices: ConnectedDeviceSnapshot[]
+  authorizedDevices: AuthorizedDeviceSnapshot[]
 }
 
 export type TabPortToBgMessage =
@@ -249,6 +257,7 @@ export type PopupPortToBgMessage =
   | { type: 'chooser:cancel'; requestId: string }
   | { type: 'chooser:rescan'; requestId: string }
   | { type: 'device:disconnect'; deviceId: string }
+  | { type: 'device:forget'; origin: string; deviceId: string }
 
 export type BgToPopupPortMessage = {
   type: 'status'
