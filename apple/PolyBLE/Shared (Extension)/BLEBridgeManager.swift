@@ -66,6 +66,11 @@ private func errorResponse(name: String, message: String) -> [String: Any] {
     ]
 }
 
+private func describeBLEError(_ error: Error) -> String {
+    let nsErr = error as NSError
+    return "\(nsErr.localizedDescription) (domain=\(nsErr.domain), code=\(nsErr.code))"
+}
+
 private struct PendingOperation<T> {
     let timeoutWork: DispatchWorkItem
     let completion: (Result<T, BLEBridgeError>) -> Void
@@ -312,14 +317,27 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
 
         // Also surface peripherals already connected at the OS level (e.g. paired BLE audio
         // headsets that have stopped advertising while connected to iOS/macOS).
+        // Query per service UUID so each peripheral only reports services it actually exposes.
         if let retrieveIds = pendingRetrieveServices, !retrieveIds.isEmpty {
-            let connected = manager.retrieveConnectedPeripherals(withServices: retrieveIds)
-            for peripheral in connected {
-                discoveredPeripherals[peripheral.identifier] = peripheral
+            var matchedServicesByPeripheral: [UUID: (CBPeripheral, Set<String>)] = [:]
+            for serviceCBUUID in retrieveIds {
+                let connected = manager.retrieveConnectedPeripherals(withServices: [serviceCBUUID])
+                let canonical = serviceCBUUID.canonicalWebBluetoothString
+                for peripheral in connected {
+                    discoveredPeripherals[peripheral.identifier] = peripheral
+                    if var entry = matchedServicesByPeripheral[peripheral.identifier] {
+                        entry.1.insert(canonical)
+                        matchedServicesByPeripheral[peripheral.identifier] = entry
+                    } else {
+                        matchedServicesByPeripheral[peripheral.identifier] = (peripheral, [canonical])
+                    }
+                }
+            }
+            for (_, (peripheral, serviceSet)) in matchedServicesByPeripheral {
                 let payload: [String: Any] = [
                     "id": peripheral.identifier.uuidString,
                     "name": peripheral.name ?? "",
-                    "serviceUuids": retrieveIds.map(\.canonicalWebBluetoothString),
+                    "serviceUuids": Array(serviceSet).sorted(),
                     "connectable": true,
                     "connectedToSystem": true,
                 ]
@@ -1302,7 +1320,7 @@ final class BLEBridgeManager: NSObject, CBCentralManagerDelegate, CBPeripheralDe
         for waiter in waiters {
             waiter.timeoutWork.cancel()
             if let error {
-                waiter.completion(.failure(BLEBridgeError(name: "NetworkError", message: error.localizedDescription)))
+                waiter.completion(.failure(BLEBridgeError(name: "NetworkError", message: describeBLEError(error))))
             } else {
                 waiter.completion(.success(()))
             }

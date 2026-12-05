@@ -80,10 +80,24 @@ export default defineContentScript({
     }
 
     installWebBluetoothPolyfill(window, transport)
-    try {
-      document.documentElement?.setAttribute('data-polyble-ready', '1')
-    } catch {
-      // Ignore if documentElement is unavailable
+
+    // Synchronous handshake so the ISOLATED bridge knows MAIN-world injection succeeded
+    // even before `document.documentElement` is created at early `document_start`.
+    window.addEventListener('polyble:probe', () => {
+      window.dispatchEvent(new Event('polyble:ready'))
+    })
+
+    const markReadyAttr = () => {
+      try {
+        document.documentElement?.setAttribute('data-polyble-ready', '1')
+      } catch {
+        // Ignore if documentElement is unavailable
+      }
+    }
+    markReadyAttr()
+    if (!document.documentElement) {
+      document.addEventListener('readystatechange', markReadyAttr, { once: true })
+      document.addEventListener('DOMContentLoaded', markReadyAttr, { once: true })
     }
   },
 })

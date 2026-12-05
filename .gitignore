@@ -5,6 +5,8 @@ node_modules/
 *.log
 dist/
 coverage/
+test-results/
+playwright-report/
 apple/PolyBLE/build/
 apple/PolyBLE/DerivedData/
 apple/PolyBLE/xcuserdata/

@@ -14,11 +14,22 @@ export default defineContentScript({
   runAt: 'document_start',
   main() {
     // Fallback injection for older Safari versions (< 18) that ignore manifest `world: "MAIN"`.
-    // In Safari 18+, polyfill.content.ts runs first at document_start and sets `data-polyble-ready`.
-    queueMicrotask(() => {
+    // Probe synchronously via `polyble:probe` / `polyble:ready` first (works even before <html> exists).
+    const injectFallbackIfNeeded = () => {
+      let polyfillReady = false
+      const onReady = () => {
+        polyfillReady = true
+      }
+      window.addEventListener('polyble:ready', onReady, { once: true })
+      window.dispatchEvent(new Event('polyble:probe'))
+      window.removeEventListener('polyble:ready', onReady)
+
+      if (polyfillReady || document.documentElement?.hasAttribute('data-polyble-ready')) {
+        return
+      }
       try {
         const root = document.documentElement
-        if (!root || root.hasAttribute('data-polyble-ready')) return
+        if (!root) return
         const script = document.createElement('script')
         script.src = browser.runtime.getURL('/content-scripts/polyfill.js')
         script.async = false
@@ -27,6 +38,14 @@ export default defineContentScript({
         root.appendChild(script)
       } catch {
         // Ignore injection errors on restricted documents
+      }
+    }
+
+    queueMicrotask(() => {
+      if (document.documentElement) {
+        injectFallbackIfNeeded()
+      } else {
+        document.addEventListener('readystatechange', injectFallbackIfNeeded, { once: true })
       }
     })
 

@@ -16,11 +16,15 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:native": "swiftc -framework CoreBluetooth -framework Foundation \"apple/PolyBLE/Shared (Extension)/BLEBridgeManager.swift\" scripts/test-native-ble.swift -o /tmp/polyble-native-e2e && /tmp/polyble-native-e2e && rm -f /tmp/polyble-native-e2e",
+    "test:e2e": "pnpm build && pnpm build:chrome && playwright test",
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.1",
     "@types/node": "^22.15.0",
     "happy-dom": "^17.4.4",
+    "playwright": "1.65.1",
     "typescript": "^5.8.3",
     "vitest": "^3.1.1",
     "wxt": "^0.20.6"

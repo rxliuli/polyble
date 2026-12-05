@@ -59,6 +59,15 @@ pnpm install
 pnpm typecheck
 pnpm test
 
+# Run real macOS CoreBluetooth native Swift integration test
+pnpm test:native
+
+# Run Playwright browser E2E tests (WebKit + Chromium unpacked MV3 extension)
+pnpm test:e2e
+
+# Optional: Run live 4-layer WebKit -> Swift CoreBluetooth hardware E2E test
+POLYBLE_LIVE_BLE=1 pnpm exec playwright test e2e/live-hardware.spec.ts
+
 # Build Web Extension and sync resources into apple/PolyBLE/
 pnpm build:safari
 
