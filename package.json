@@ -9,10 +9,8 @@
     "dev": "wxt -b safari",
     "build": "wxt build -b safari",
     "build:chrome": "wxt build",
-    "sync:safari": "node scripts/sync-safari-resources.mjs",
-    "build:safari": "pnpm build && pnpm sync:safari",
-    "build:macos": "pnpm build:safari && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (macOS)\" -configuration Debug CODE_SIGNING_ALLOWED=NO build",
-    "build:ios": "pnpm build:safari && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (iOS)\" -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build",
+    "build:macos": "pnpm build && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (macOS)\" -configuration Debug CODE_SIGNING_ALLOWED=NO build",
+    "build:ios": "pnpm build && xcodebuild -project apple/PolyBLE/PolyBLE.xcodeproj -scheme \"PolyBLE (iOS)\" -configuration Debug -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
@@ -21,6 +19,7 @@
     "postinstall": "wxt prepare"
   },
   "devDependencies": {
+    "@extport/wxt": "^0.0.19",
     "@playwright/test": "1.65.1",
     "@types/node": "^22.15.0",
     "happy-dom": "^17.4.4",

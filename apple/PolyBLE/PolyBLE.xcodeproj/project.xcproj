@@ -2,13 +2,13 @@
   "default-configuration": "Release",
   "configurations": [
     "Debug",
-    "Release",
+    "Release"
   ],
   "localizations": {
     "development": "en",
     "supported": [
-      "Base",
-    ],
+      "Base"
+    ]
   },
   "files": [
     {
@@ -19,15 +19,17 @@
           "path": "ViewController.swift",
           "target-membership": [
             "PolyBLE (iOS)/compile-sources",
-            "PolyBLE (macOS)/compile-sources",
-          ],
-        }, {
+            "PolyBLE (macOS)/compile-sources"
+          ]
+        },
+        {
           "path": "Assets.xcassets",
           "target-membership": [
             "PolyBLE (iOS)/resources",
-            "PolyBLE (macOS)/resources",
-          ],
-        }, {
+            "PolyBLE (macOS)/resources"
+          ]
+        },
+        {
           "kind": "group",
           "path": "Resources",
           "children": [
@@ -36,36 +38,40 @@
               "name": "Main.html",
               "target-membership": [
                 "PolyBLE (iOS)/resources",
-                "PolyBLE (macOS)/resources",
+                "PolyBLE (macOS)/resources"
               ],
               "children": [
                 {
-                  "path": "Base.lproj/Main.html",
-                },
-              ],
-            }, {
+                  "path": "Base.lproj/Main.html"
+                }
+              ]
+            },
+            {
               "path": "Icon.png",
               "target-membership": [
                 "PolyBLE (iOS)/resources",
-                "PolyBLE (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE (macOS)/resources"
+              ]
+            },
+            {
               "path": "Style.css",
               "target-membership": [
                 "PolyBLE (iOS)/resources",
-                "PolyBLE (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE (macOS)/resources"
+              ]
+            },
+            {
               "path": "Script.js",
               "target-membership": [
                 "PolyBLE (iOS)/resources",
-                "PolyBLE (macOS)/resources",
-              ],
-            },
-          ],
-        },
-      ],
-    }, {
+                "PolyBLE (macOS)/resources"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
       "kind": "group",
       "path": "Shared (Extension)",
       "children": [
@@ -78,134 +84,207 @@
               "path": "Resources/background.js",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/popup.html",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/chunks",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/content-scripts",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/manifest.json",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/icon",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            },
+            {
               "path": "Resources/assets",
               "target-membership": [
                 "PolyBLE Extension (iOS)/resources",
-                "PolyBLE Extension (macOS)/resources",
-              ],
-            },
-          ],
-        }, {
+                "PolyBLE Extension (macOS)/resources"
+              ]
+            }
+          ]
+        },
+        {
           "path": "BLEBridgeManager.swift",
           "target-membership": [
             "PolyBLE Extension (iOS)/compile-sources",
-            "PolyBLE Extension (macOS)/compile-sources",
-          ],
-        }, {
+            "PolyBLE Extension (macOS)/compile-sources"
+          ]
+        },
+        {
           "path": "SafariWebExtensionHandler.swift",
           "target-membership": [
             "PolyBLE Extension (iOS)/compile-sources",
-            "PolyBLE Extension (macOS)/compile-sources",
-          ],
-        },
-      ],
-    }, {
+            "PolyBLE Extension (macOS)/compile-sources"
+          ]
+        }
+      ]
+    },
+    {
       "kind": "group",
       "path": "iOS (App)",
       "children": [
-        { "path": "AppDelegate.swift", "target-membership": [ "PolyBLE (iOS)/compile-sources" ] },
-        { "path": "SceneDelegate.swift", "target-membership": [ "PolyBLE (iOS)/compile-sources" ] },
+        {
+          "path": "AppDelegate.swift",
+          "target-membership": [
+            "PolyBLE (iOS)/compile-sources"
+          ]
+        },
+        {
+          "path": "SceneDelegate.swift",
+          "target-membership": [
+            "PolyBLE (iOS)/compile-sources"
+          ]
+        },
         {
           "kind": "variant-group",
           "name": "LaunchScreen.storyboard",
           "target-membership": [
-            "PolyBLE (iOS)/resources",
+            "PolyBLE (iOS)/resources"
           ],
           "children": [
             {
-              "path": "Base.lproj/LaunchScreen.storyboard",
-            },
-          ],
-        }, {
-          "kind": "variant-group",
-          "name": "Main.storyboard",
-          "target-membership": [
-            "PolyBLE (iOS)/resources",
-          ],
-          "children": [
-            {
-              "path": "Base.lproj/Main.storyboard",
-            },
-          ],
+              "path": "Base.lproj/LaunchScreen.storyboard"
+            }
+          ]
         },
-        { "path": "Info.plist" },
-      ],
-    }, {
-      "kind": "group",
-      "path": "macOS (App)",
-      "children": [
-        { "path": "AppDelegate.swift", "target-membership": [ "PolyBLE (macOS)/compile-sources" ] },
         {
           "kind": "variant-group",
           "name": "Main.storyboard",
           "target-membership": [
-            "PolyBLE (macOS)/resources",
+            "PolyBLE (iOS)/resources"
           ],
           "children": [
             {
-              "path": "Base.lproj/Main.storyboard",
-            },
-          ],
+              "path": "Base.lproj/Main.storyboard"
+            }
+          ]
         },
-        { "path": "Info.plist" },
-        { "path": "PolyBLE.entitlements" },
-      ],
-    }, {
+        {
+          "path": "Info.plist"
+        }
+      ]
+    },
+    {
+      "kind": "group",
+      "path": "macOS (App)",
+      "children": [
+        {
+          "path": "AppDelegate.swift",
+          "target-membership": [
+            "PolyBLE (macOS)/compile-sources"
+          ]
+        },
+        {
+          "kind": "variant-group",
+          "name": "Main.storyboard",
+          "target-membership": [
+            "PolyBLE (macOS)/resources"
+          ],
+          "children": [
+            {
+              "path": "Base.lproj/Main.storyboard"
+            }
+          ]
+        },
+        {
+          "path": "Info.plist"
+        },
+        {
+          "path": "PolyBLE.entitlements"
+        }
+      ]
+    },
+    {
       "kind": "group",
       "path": "iOS (Extension)",
       "children": [
-        { "path": "Info.plist" },
-      ],
-    }, {
+        {
+          "path": "Info.plist"
+        }
+      ]
+    },
+    {
       "kind": "group",
       "path": "macOS (Extension)",
       "children": [
-        { "path": "Info.plist" },
-        { "path": "PolyBLE Extension.entitlements" },
-      ],
-    }, {
+        {
+          "path": "Info.plist"
+        },
+        {
+          "path": "PolyBLE Extension.entitlements"
+        }
+      ]
+    },
+    {
       "kind": "group",
       "name": "Products",
       "children": [
-        { "path": "<PRODUCTS>/PolyBLE.app", "id": "8EC1DFB930C3A9960078FB8D", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/PolyBLE.app", "id": "8EC1DFCB30C3A9960078FB8D", "type": "wrapper.application", "index": false },
-        { "path": "<PRODUCTS>/PolyBLE Extension.appex", "id": "8EC1DFD730C3A9960078FB8D", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "PolyBLE (iOS)/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
-        { "path": "<PRODUCTS>/PolyBLE Extension.appex", "id": "8EC1DFE130C3A9960078FB8D", "type": "wrapper.app-extension", "index": false, "target-membership": [ { "build-phase": "PolyBLE (macOS)/copy/Embed Foundation Extensions", "header-preservation": "remove-on-copy" } ] },
-      ],
-    },
+        {
+          "path": "<PRODUCTS>/PolyBLE.app",
+          "id": "8EC1DFB930C3A9960078FB8D",
+          "type": "wrapper.application",
+          "index": false
+        },
+        {
+          "path": "<PRODUCTS>/PolyBLE.app",
+          "id": "8EC1DFCB30C3A9960078FB8D",
+          "type": "wrapper.application",
+          "index": false
+        },
+        {
+          "path": "<PRODUCTS>/PolyBLE Extension.appex",
+          "id": "8EC1DFD730C3A9960078FB8D",
+          "type": "wrapper.app-extension",
+          "index": false,
+          "target-membership": [
+            {
+              "build-phase": "PolyBLE (iOS)/copy/Embed Foundation Extensions",
+              "header-preservation": "remove-on-copy"
+            }
+          ]
+        },
+        {
+          "path": "<PRODUCTS>/PolyBLE Extension.appex",
+          "id": "8EC1DFE130C3A9960078FB8D",
+          "type": "wrapper.app-extension",
+          "index": false,
+          "target-membership": [
+            {
+              "build-phase": "PolyBLE (macOS)/copy/Embed Foundation Extensions",
+              "header-preservation": "remove-on-copy"
+            }
+          ]
+        }
+      ]
+    }
   ],
   "targets": [
     {
@@ -214,7 +293,7 @@
       "product": "id:8EC1DFB930C3A9960078FB8D",
       "product-type": "application",
       "dependencies": [
-        "PolyBLE Extension (iOS)",
+        "PolyBLE Extension (iOS)"
       ],
       "build-phases": [
         "compile-sources",
@@ -223,17 +302,19 @@
         {
           "kind": "copy",
           "name": "Embed Foundation Extensions",
-          "bundle-base-path": "plugins-directory",
-        },
+          "bundle-base-path": "plugins-directory"
+        }
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "100",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (App)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "PolyBLE",
+        "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
+        "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents": "YES",
         "INFOPLIST_KEY_UILaunchStoryboardName": "LaunchScreen",
         "INFOPLIST_KEY_UIMainStoryboardFile": "Main",
@@ -242,7 +323,7 @@
         "IPHONEOS_DEPLOYMENT_TARGET": "17.0",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
-          "@executable_path/Frameworks",
+          "@executable_path/Frameworks"
         ],
         "MARKETING_VERSION": "0.1.0",
         "OTHER_LDFLAGS": [
@@ -251,7 +332,7 @@
           "-framework",
           "SafariServices",
           "-framework",
-          "WebKit",
+          "WebKit"
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.rxliuli.polyble",
         "PRODUCT_NAME": "PolyBLE",
@@ -263,15 +344,16 @@
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1,2",
-        "VALIDATE_PRODUCT[config=Release]": "YES",
-      },
-    }, {
+        "VALIDATE_PRODUCT[config=Release]": "YES"
+      }
+    },
+    {
       "name": "PolyBLE (macOS)",
       "id": "8EC1DFCA30C3A9960078FB8D",
       "product": "id:8EC1DFCB30C3A9960078FB8D",
       "product-type": "application",
       "dependencies": [
-        "PolyBLE Extension (macOS)",
+        "PolyBLE Extension (macOS)"
       ],
       "build-phases": [
         "compile-sources",
@@ -280,15 +362,15 @@
         {
           "kind": "copy",
           "name": "Embed Foundation Extensions",
-          "bundle-base-path": "plugins-directory",
-        },
+          "bundle-base-path": "plugins-directory"
+        }
       ],
       "build-settings": {
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_ENTITLEMENTS": "macOS (App)/PolyBLE.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "100",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -296,12 +378,13 @@
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "macOS (App)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "PolyBLE",
+        "INFOPLIST_KEY_ITSAppUsesNonExemptEncryption": "NO",
         "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
         "INFOPLIST_KEY_NSMainStoryboardFile": "Main",
         "INFOPLIST_KEY_NSPrincipalClass": "NSApplication",
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
-          "@executable_path/../Frameworks",
+          "@executable_path/../Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "12.0",
         "MARKETING_VERSION": "0.1.0",
@@ -311,7 +394,7 @@
           "-framework",
           "SafariServices",
           "-framework",
-          "WebKit",
+          "WebKit"
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.rxliuli.polyble",
         "PRODUCT_NAME": "PolyBLE",
@@ -322,9 +405,10 @@
         "SWIFT_DEFAULT_ACTOR_ISOLATION": "MainActor",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
-        "SWIFT_VERSION": "5.0",
-      },
-    }, {
+        "SWIFT_VERSION": "5.0"
+      }
+    },
+    {
       "name": "PolyBLE Extension (iOS)",
       "id": "8EC1DFD630C3A9960078FB8D",
       "product": "id:8EC1DFD730C3A9960078FB8D",
@@ -332,11 +416,11 @@
       "build-phases": [
         "compile-sources",
         "frameworks",
-        "resources",
+        "resources"
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "100",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (Extension)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "PolyBLE Extension",
@@ -345,14 +429,14 @@
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/Frameworks",
-          "@executable_path/../../Frameworks",
+          "@executable_path/../../Frameworks"
         ],
         "MARKETING_VERSION": "0.1.0",
         "OTHER_LDFLAGS": [
           "-framework",
           "CoreBluetooth",
           "-framework",
-          "SafariServices",
+          "SafariServices"
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.rxliuli.polyble.Extension",
         "PRODUCT_NAME": "PolyBLE Extension",
@@ -364,9 +448,10 @@
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
         "SWIFT_VERSION": "5.0",
         "TARGETED_DEVICE_FAMILY": "1,2",
-        "VALIDATE_PRODUCT[config=Release]": "YES",
-      },
-    }, {
+        "VALIDATE_PRODUCT[config=Release]": "YES"
+      }
+    },
+    {
       "name": "PolyBLE Extension (macOS)",
       "id": "8EC1DFE030C3A9960078FB8D",
       "product": "id:8EC1DFE130C3A9960078FB8D",
@@ -374,12 +459,12 @@
       "build-phases": [
         "compile-sources",
         "frameworks",
-        "resources",
+        "resources"
       ],
       "build-settings": {
         "CODE_SIGN_ENTITLEMENTS": "macOS (Extension)/PolyBLE Extension.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "100",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
@@ -390,7 +475,7 @@
         "LD_RUNPATH_SEARCH_PATHS": [
           "$(inherited)",
           "@executable_path/../Frameworks",
-          "@executable_path/../../../../Frameworks",
+          "@executable_path/../../../../Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "12.0",
         "MARKETING_VERSION": "0.1.0",
@@ -398,7 +483,7 @@
           "-framework",
           "CoreBluetooth",
           "-framework",
-          "SafariServices",
+          "SafariServices"
         ],
         "PRODUCT_BUNDLE_IDENTIFIER": "com.rxliuli.polyble.Extension",
         "PRODUCT_NAME": "PolyBLE Extension",
@@ -408,9 +493,9 @@
         "SWIFT_APPROACHABLE_CONCURRENCY": "YES",
         "SWIFT_EMIT_LOC_STRINGS": "YES",
         "SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY": "YES",
-        "SWIFT_VERSION": "5.0",
-      },
-    },
+        "SWIFT_VERSION": "5.0"
+      }
+    }
   ],
   "build-settings": {
     "ALWAYS_SEARCH_USER_PATHS": "NO",
@@ -446,6 +531,7 @@
     "COPY_PHASE_STRIP": "NO",
     "DEBUG_INFORMATION_FORMAT[config=Debug]": "dwarf",
     "DEBUG_INFORMATION_FORMAT[config=Release]": "dwarf-with-dsym",
+    "DEVELOPMENT_TEAM": "N2X78TUUFG",
     "ENABLE_NS_ASSERTIONS[config=Release]": "NO",
     "ENABLE_STRICT_OBJC_MSGSEND": "YES",
     "ENABLE_TESTABILITY[config=Debug]": "YES",
@@ -456,7 +542,7 @@
     "GCC_OPTIMIZATION_LEVEL[config=Debug]": "0",
     "GCC_PREPROCESSOR_DEFINITIONS[config=Debug]": [
       "DEBUG=1",
-      "$(inherited)",
+      "$(inherited)"
     ],
     "GCC_WARN_64_TO_32_BIT_CONVERSION": "YES",
     "GCC_WARN_ABOUT_RETURN_TYPE": "YES_ERROR",
@@ -464,6 +550,7 @@
     "GCC_WARN_UNINITIALIZED_AUTOS": "YES_AGGRESSIVE",
     "GCC_WARN_UNUSED_FUNCTION": "YES",
     "GCC_WARN_UNUSED_VARIABLE": "YES",
+    "INFOPLIST_KEY_LSApplicationCategoryType": "public.app-category.utilities",
     "LOCALIZATION_PREFERS_STRING_CATALOGS": "YES",
     "MTL_ENABLE_DEBUG_INFO[config=Debug]": "INCLUDE_SOURCE",
     "MTL_ENABLE_DEBUG_INFO[config=Release]": "NO",
@@ -471,8 +558,8 @@
     "ONLY_ACTIVE_ARCH[config=Debug]": "YES",
     "SWIFT_ACTIVE_COMPILATION_CONDITIONS[config=Debug]": "DEBUG $(inherited)",
     "SWIFT_COMPILATION_MODE[config=Release]": "wholemodule",
-    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone",
+    "SWIFT_OPTIMIZATION_LEVEL[config=Debug]": "-Onone"
   },
   "last-upgrade": "27.2",
-  "last-swift-update": "27.2",
+  "last-swift-update": "27.2"
 }

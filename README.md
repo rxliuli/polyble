@@ -39,8 +39,7 @@ SafariWebExtensionHandler + BLEBridgeManager (Swift / CoreBluetooth)
 - `entrypoints/background.ts` — Safari MV3 non-persistent event page
 - `entrypoints/popup/` — Extension popup & iOS bottom sheet device picker / connection manager
 - `lib/` — Pure TypeScript W3C spec implementation (`uuid.ts`, `filters.ts`, `polyfill.ts`, `background-controller.ts`, `native-bridge.ts`, `fallback-chooser.ts`, `protocol.ts`)
-- `apple/PolyBLE/` — Universal macOS & iOS Xcode project containing `BLEBridgeManager.swift`, `SafariWebExtensionHandler.swift`, entitlements, `Info.plist`, and host app setup UI
-- `scripts/sync-safari-resources.mjs` — Syncs WXT build output (`.output/safari-mv3/`) into the Xcode extension bundle
+- `apple/PolyBLE/` — Universal macOS & iOS Xcode project containing `BLEBridgeManager.swift`, `SafariWebExtensionHandler.swift`, entitlements, `Info.plist`, and host app setup UI (synced automatically on `pnpm build` via `@extport/wxt`)
 
 ## Development
 
@@ -68,8 +67,8 @@ pnpm test:e2e
 # Optional: Run live 4-layer WebKit -> Swift CoreBluetooth hardware E2E test
 POLYBLE_LIVE_BLE=1 pnpm exec playwright test e2e/live-hardware.spec.ts
 
-# Build Web Extension and sync resources into apple/PolyBLE/
-pnpm build:safari
+# Build Safari Web Extension and sync resources into apple/PolyBLE/
+pnpm build
 
 # Build macOS app (unsigned Debug build)
 pnpm build:macos
@@ -80,14 +79,14 @@ pnpm build:ios
 
 ### Running in Safari (macOS)
 
-1. Run `pnpm build:safari`.
+1. Run `pnpm build`.
 2. Open `apple/PolyBLE/PolyBLE.xcodeproj` in Xcode.
 3. Select the **PolyBLE (macOS)** scheme, pick your Apple Developer Team in Signing & Capabilities (or build unsigned and enable **Safari → Settings → Advanced → Show features for web developers** and **Develop → Allow Unsigned Extensions**).
 4. Run the app once, click **Allow Bluetooth Access**, then enable **PolyBLE** in **Safari → Settings → Extensions** and allow it on the websites you want to test.
 
 ### Running in Safari (iOS)
 
-1. Run `pnpm build:safari`.
+1. Run `pnpm build`.
 2. Open `apple/PolyBLE/PolyBLE.xcodeproj` in Xcode, select the **PolyBLE (iOS)** scheme, choose your Apple Developer Team, and run on your iPhone/iPad.
 3. Open **PolyBLE** on your device to grant Bluetooth permission.
 4. Enable the extension in **Settings → Apps → Safari → Extensions → PolyBLE**.

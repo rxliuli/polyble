@@ -1,7 +1,18 @@
 import { defineConfig, type UserManifest } from 'wxt'
 
 export default defineConfig({
+  modules: ['@extport/wxt'],
   manifestVersion: 3,
+  extport: {
+    safari: {
+      appCategory: 'public.app-category.utilities',
+      bundleIdentifier: 'com.rxliuli.polyble',
+      developmentTeam: 'N2X78TUUFG',
+      issuerId: '48f39427-c063-4e33-98d2-31de80aad0be',
+      keyId: '8N27UWG9RG',
+      projectPath: './apple/PolyBLE',
+    },
+  },
   manifest: (env) => {
     const manifest: UserManifest = {
       name: 'PolyBLE',

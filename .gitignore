@@ -9,6 +9,6 @@ test-results/
 playwright-report/
 apple/PolyBLE/build/
 apple/PolyBLE/DerivedData/
-apple/PolyBLE/xcuserdata/
+xcuserdata/
 *.xcuserstate
 apple/PolyBLE/Local.xcconfig
