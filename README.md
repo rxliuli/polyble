@@ -2,11 +2,12 @@
 
 **Open-source Web Bluetooth API (`navigator.bluetooth`) polyfill for Safari on iOS and macOS.**
 
-Safari and WebKit do not implement the [W3C Web Bluetooth API](https://webbluetoothcg.github.io/web-bluetooth/). **PolyBLE** bridges standard Web Bluetooth calls directly to Apple's native `CoreBluetooth` framework through a lightweight Safari Web Extension—with no proprietary website passes, no paywalls, and full source transparency.
+Safari and WebKit do not implement the [W3C Web Bluetooth API](https://webbluetoothcg.github.io/web-bluetooth/). **PolyBLE** bridges standard Web Bluetooth calls directly to Apple's native `CoreBluetooth` framework through a lightweight Safari Web Extension—with no subscriptions, no in-app purchases, no proprietary website passes, and full source transparency.
 
 ## Install
 
-- **App Store (macOS & iOS Safari)**: <https://apps.apple.com/app/id6843270447>
+- **App Store (macOS & iOS Safari, $4.99 one-time purchase)**: <https://apps.apple.com/app/id6843270447>
+- **Build from source (free, GPL-3.0)**: see [Development](#development) below.
 
 After installing, open **PolyBLE** once to grant Bluetooth access, then enable the extension in Safari (**Safari → Settings → Extensions** on macOS, or **Settings → Apps → Safari → Extensions** on iOS).
 
