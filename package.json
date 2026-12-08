@@ -3,6 +3,7 @@
   "version": "0.0.2",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@12.23.0",
   "description": "Open-source Web Bluetooth API polyfill extension for Safari on iOS and macOS.",
   "license": "GPL-3.0-only",
   "repository": {
