@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'package.json'
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.version.outputs.changed }}
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2
+      - name: Check version change
+        id: version
+        uses: rxliuli/version-check@v1
+        with:
+          file: package.json
+
+  release:
+    permissions:
+      contents: write
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Create Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: 'v${{ needs.version.outputs.version }}'
+          name: 'v${{ needs.version.outputs.version }}'
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+
+  safari:
+    needs: version
+    if: needs.version.outputs.changed == 'true'
+    # Xcode 27 (iOS 27 SDK) is required for App Store uploads from April 2027 (ITMS-90725).
+    runs-on: xcode-27
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: rxliuli/setup-pnpm@v1
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Safari extension
+        run: pnpm build
+
+      - uses: extport-dev/actions/safari-build@v1
+        with:
+          # project-path/team-id/issuer-id/key-id inferred from extport.config.json (synced by @extport/wxt).
+          issuer-id: ${{ secrets.APPLE_API_ISSUER }}
+          key-id: ${{ secrets.APPLE_API_KEY_ID }}
+          key-base64: ${{ secrets.APPLE_API_KEY }}
+          certificate-base64: ${{ secrets.APPLE_CERTIFICATE_BASE64 }}
+          certificate-password: ${{ secrets.APPLE_CERTIFICATE_PASSWORD }}
+          version: ${{ needs.version.outputs.version }}
+
+      - name: Register the Safari version with extport
+        uses: extport-dev/actions/push@v1
+        with:
+          # version/extension inferred — no zip travels through extport for safari.
+          # Submission for review happens on its own once extport's reconcile
+          # sees the build finish processing in App Store Connect.
+          store: safari
+          api-key: ${{ secrets.EXTPORT_API_KEY }}

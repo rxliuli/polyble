@@ -4,6 +4,7 @@ export default defineConfig({
   modules: ['@extport/wxt'],
   manifestVersion: 3,
   extport: {
+    extension: 'ext_v8bCQ49BbFc6xz2ELcWB',
     safari: {
       appCategory: 'public.app-category.utilities',
       bundleIdentifier: 'com.rxliuli.polyble',

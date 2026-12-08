@@ -309,7 +309,7 @@
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "2",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (App)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "PolyBLE",
@@ -325,7 +325,7 @@
           "$(inherited)",
           "@executable_path/Frameworks"
         ],
-        "MARKETING_VERSION": "0.0.1",
+        "MARKETING_VERSION": "0.0.2",
         "OTHER_LDFLAGS": [
           "-framework",
           "CoreBluetooth",
@@ -370,7 +370,7 @@
         "ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME": "AccentColor",
         "CODE_SIGN_ENTITLEMENTS": "macOS (App)/PolyBLE.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "2",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_OUTGOING_NETWORK_CONNECTIONS": "YES",
@@ -387,7 +387,7 @@
           "@executable_path/../Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "12.0",
-        "MARKETING_VERSION": "0.0.1",
+        "MARKETING_VERSION": "0.0.2",
         "OTHER_LDFLAGS": [
           "-framework",
           "CoreBluetooth",
@@ -420,7 +420,7 @@
       ],
       "build-settings": {
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "2",
         "GENERATE_INFOPLIST_FILE": "YES",
         "INFOPLIST_FILE": "iOS (Extension)/Info.plist",
         "INFOPLIST_KEY_CFBundleDisplayName": "PolyBLE Extension",
@@ -431,7 +431,7 @@
           "@executable_path/Frameworks",
           "@executable_path/../../Frameworks"
         ],
-        "MARKETING_VERSION": "0.0.1",
+        "MARKETING_VERSION": "0.0.2",
         "OTHER_LDFLAGS": [
           "-framework",
           "CoreBluetooth",
@@ -464,7 +464,7 @@
       "build-settings": {
         "CODE_SIGN_ENTITLEMENTS": "macOS (Extension)/PolyBLE Extension.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
-        "CURRENT_PROJECT_VERSION": "1",
+        "CURRENT_PROJECT_VERSION": "2",
         "ENABLE_APP_SANDBOX": "YES",
         "ENABLE_HARDENED_RUNTIME": "YES",
         "ENABLE_USER_SELECTED_FILES": "readonly",
@@ -478,7 +478,7 @@
           "@executable_path/../../../../Frameworks"
         ],
         "MACOSX_DEPLOYMENT_TARGET": "12.0",
-        "MARKETING_VERSION": "0.0.1",
+        "MARKETING_VERSION": "0.0.2",
         "OTHER_LDFLAGS": [
           "-framework",
           "CoreBluetooth",
