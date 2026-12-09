@@ -11,6 +11,10 @@ Safari and WebKit do not implement the [W3C Web Bluetooth API](https://webblueto
 
 After installing, open **PolyBLE** once to grant Bluetooth access, then enable the extension in Safari (**Safari → Settings → Extensions** on macOS, or **Settings → Apps → Safari → Extensions** on iOS).
 
+### Why is the App Store version paid?
+
+The one-time $4.99 purchase covers the $99/year Apple Developer Program fee, signed macOS & iOS distribution (without 7-day sideload re-signing), and ongoing Safari compatibility maintenance. Keeping PolyBLE 100% user-funded means there is no need for subscriptions, tracking, or selling paid website whitelists that create conflicts of interest with browser Bluetooth privacy boundaries. If you prefer not to buy it, the full source code is open under GPL-3.0 and free to build yourself.
+
 ## Architecture
 
 ```text
